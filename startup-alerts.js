@@ -121,4 +121,16 @@
   };
 
   if (remoteReady && currentUser) showOnceAfterSync();
+  else {
+    let attempts = 0;
+    const readyCheck = window.setInterval(() => {
+      attempts += 1;
+      if (remoteReady && currentUser) {
+        window.clearInterval(readyCheck);
+        showOnceAfterSync();
+      } else if (attempts >= 80) {
+        window.clearInterval(readyCheck);
+      }
+    }, 250);
+  }
 })();
