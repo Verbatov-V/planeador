@@ -367,7 +367,10 @@
     if (payload.integrity) {
       const expected = payload.integrity;
       for (const key of ['tasks','projects','history','templates','savedFilters']) {
-        if (Number.isFinite(expected[key]) && Array.isArray(payload[key]) && expected[key] !== payload[key].length)
+        if (!Number.isFinite(expected[key])) continue;
+        if (!Array.isArray(payload[key]))
+          throw new Error('El respaldo está incompleto: falta la sección "' + key + '".');
+        if (expected[key] !== payload[key].length)
           throw new Error('El control de integridad no coincide en "' + key + '". El archivo podría estar incompleto.');
       }
     }
