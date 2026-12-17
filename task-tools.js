@@ -243,12 +243,46 @@
     return added;
   }
 
+  function ensureIddeaMeeting() {
+    if (typeof currentUser === 'undefined' || !currentUser ||
+        typeof remoteReady === 'undefined' || !remoteReady) return false;
+    const exists = db.tasks.some(task =>
+      String(task.title || '').trim().toLocaleLowerCase() === 'reunión con iddea'
+    );
+    if (exists) return false;
+    const meeting = {
+      id: typeof id === 'function' ? id() : 'iddea-' + Date.now(),
+      title: 'Reunión con IDDEA',
+      type: 'meeting',
+      status: 'pending',
+      priority: 'medium',
+      area: '',
+      projectId: '',
+      owner: 'Andrés',
+      start: '',
+      due: '',
+      desc: 'Reunión con IDDEA.',
+      next: '',
+      notes: '',
+      created: Date.now()
+    };
+    db.tasks.push(meeting);
+    if (typeof log === 'function') log(meeting, 'Actividad creada');
+    knownStatuses.set(String(meeting.id), meeting.status);
+    return true;
+  }
+
   const knownStatuses = new Map(db.tasks.map(task => [String(task.id), task.status]));
   const originalRenderAll = renderAll;
   renderAll = function(...args) {
     ensureBuiltInTemplates();
+    const meetingCreated = ensureIddeaMeeting();
     const result = originalRenderAll.apply(this, args);
     db.tasks.forEach(task => knownStatuses.set(String(task.id), task.status));
+    if (meetingCreated) setTimeout(() => {
+      if (typeof persist === 'function') persist();
+      if (typeof toast === 'function') toast('Se agregó la actividad Reunión con IDDEA');
+    }, 0);
     return result;
   };
 
