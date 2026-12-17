@@ -18,6 +18,29 @@
   const findSubtask = (task, id) => (Array.isArray(task.subtasks) ? task.subtasks : [])
     .find(item => String(item.id) === String(id));
 
+  function updateParentCompletion(task) {
+    const items = Array.isArray(task.subtasks) ? task.subtasks : [];
+    const allDone = items.length > 0 && items.every(item => item.done === true);
+
+    if (allDone && task.status !== 'done') {
+      task.subtasksPreviousStatus = task.status || 'pending';
+      task.subtasksAutoCompleted = true;
+      task.status = 'done';
+      return 'Actividad completada automáticamente: todas las subactividades están listas.';
+    }
+
+    if (!allDone && task.subtasksAutoCompleted) {
+      if (task.status === 'done') {
+        const previous = task.subtasksPreviousStatus;
+        task.status = previous && previous !== 'done' ? previous : 'progress';
+      }
+      delete task.subtasksAutoCompleted;
+      delete task.subtasksPreviousStatus;
+      return 'Actividad reabierta porque quedan subactividades pendientes.';
+    }
+    return '';
+  }
+
   function save(task, message) {
     if (typeof log === 'function') log(task, message);
     persist();
@@ -83,9 +106,10 @@
       const index = task.subtasks.findIndex(item => String(item.id) === String(button.dataset.subtaskId));
       if (index < 0) return;
       const [removed] = task.subtasks.splice(index, 1);
-      save(task, 'Subactividad eliminada: ' + removed.title);
+      const statusMessage = updateParentCompletion(task);
+      save(task, 'Subactividad eliminada: ' + removed.title + (statusMessage ? '. ' + statusMessage : ''));
       if (!task.subtasks.length) expanded.add(String(task.id));
-      if (typeof toast === 'function') toast('Subactividad eliminada');
+      if (typeof toast === 'function') toast(statusMessage ? 'Actividad actualizada' : 'Subactividad eliminada');
     }
   });
 
@@ -103,8 +127,9 @@
       : 'sub-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8);
     task.subtasks.push({ id: subtaskId, title, done: false });
     expanded.add(String(task.id));
-    save(task, 'Subactividad agregada: ' + title);
-    if (typeof toast === 'function') toast('Subactividad agregada');
+    const statusMessage = updateParentCompletion(task);
+    save(task, 'Subactividad agregada: ' + title + (statusMessage ? '. ' + statusMessage : ''));
+    if (typeof toast === 'function') toast(statusMessage ? 'Actividad reabierta' : 'Subactividad agregada');
   });
 
   document.addEventListener('change', event => {
@@ -116,8 +141,13 @@
     if (!subtask) return;
     subtask.done = input.checked;
     expanded.add(String(task.id));
-    save(task, (subtask.done ? 'Subactividad completada: ' : 'Subactividad reabierta: ') + subtask.title);
-    if (typeof toast === 'function') toast(subtask.done ? 'Subactividad completada' : 'Subactividad reabierta');
+    const statusMessage = updateParentCompletion(task);
+    const actionMessage = (subtask.done ? 'Subactividad completada: ' : 'Subactividad reabierta: ') + subtask.title;
+    save(task, actionMessage + (statusMessage ? '. ' + statusMessage : ''));
+    if (typeof toast === 'function') {
+      toast(statusMessage ? (task.status === 'done' ? 'Actividad completada' : 'Actividad reabierta') :
+        (subtask.done ? 'Subactividad completada' : 'Subactividad reabierta'));
+    }
   });
 
   const style = document.createElement('style');
