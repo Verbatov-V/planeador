@@ -31,7 +31,7 @@
         const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
         let appHtml = await new Response(stream).text();
         appHtml = appHtml.replace('</head>', '<link rel="stylesheet" href="./mobile.css?v=6"></head>');
-        appHtml = appHtml.replace('</body>', '<script src="./enhancements.js?v=9"></scr' + 'ipt></body>');
+        appHtml = appHtml.replace('</body>', '<script src="./enhancements.js?v=10"></scr' + 'ipt></body>');
         document.open();
         document.write(appHtml);
         document.close();
