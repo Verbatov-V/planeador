@@ -4,11 +4,14 @@ if (window.__liveHomeAlerts) return;
 window.__liveHomeAlerts = true;
 const one = (obj, keys) => { for (const k of keys) if (obj && obj[k] != null && obj[k] !== '') return obj[k]; return null; };
 const tasks = () => {
-  const root = window.db || window.state || {};
+  // La aplicación declara "db" como binding global léxico; no siempre vive en window.db.
+  let root = null;
+  try { if (typeof db !== 'undefined') root = db; } catch (_) {}
+  if (!root) root = window.db || window.state || {};
   const collections = ['tasks','activities','commitments','events','appointments'];
   const all = [];
   for (const key of collections) {
-    const value = root[key];
+    const value = root && root[key];
     if (Array.isArray(value)) all.push(...value);
   }
   const seen = new Set();
