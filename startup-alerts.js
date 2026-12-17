@@ -21,8 +21,8 @@ const tasks = () => {
   });
 };
 const done = t => ['done','completed','complete','completada','completado'].includes(String(one(t,['status','state'])||'').toLowerCase());
-const due = t => one(t,['due','dueDate','deadline','fechaLimite','fecha_limite','date','startDate','scheduledAt','datetime','dateTime','fecha','fechaHora','fecha_hora']);
-const clock = t => one(t,['time','hour','startTime','hora','start_time','horaInicio','hora_inicio']);
+const due = t => one(t,['due','dueDate','due_date','deadline','deliveryDate','delivery_date','fechaLimite','fecha_limite','fechaEntrega','fecha_entrega','date','startDate','start_date','scheduledAt','datetime','dateTime','fecha','fechaHora','fecha_hora']);
+const clock = t => one(t,['time','hour','startTime','start_time','deliveryTime','delivery_time','hora','horaEntrega','hora_entrega','horaInicio','hora_inicio']);
 const kind = t => String(one(t,['type','kind','category'])||'').toLowerCase();
 const priority = t => String(one(t,['priority','prioridad'])||'').toLowerCase();
 const title = t => one(t,['title','name','titulo']) || 'Actividad sin título';
@@ -34,9 +34,9 @@ function parseDate(t) {
     const [y,m,day] = s.split('-').map(Number);
     const [h,min] = String(clock(t)||'23:59').split(':').map(Number);
     d = new Date(y,m-1,day,h||0,min||0);
-  } else if (/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(s)) {
-    const [day,month,year] = s.split('/').map(Number);
-    const [h,min] = String(clock(t)||'23:59').split(':').map(Number);
+  } else if (/^\d{1,2}\s*\/\s*\d{1,2}\s*\/\s*\d{4}$/.test(s)) {
+    const [day,month,year] = s.split('/').map(v=>Number(v.trim()));
+    const [h,min] = String(clock(t)||'23:59').replace(/\s*(a\.?\s*m\.?|p\.?\s*m\.?)$/i,'').split(':').map(Number);
     d = new Date(year,month-1,day,h||0,min||0);
   } else d = new Date(s);
   return Number.isNaN(d.getTime()) ? null : d;
