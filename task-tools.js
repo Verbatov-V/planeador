@@ -59,28 +59,24 @@
       (label ? '<small>Se creará la siguiente actividad al completar esta.</small>' : '') +
       '</div>';
 
-    const templates = db.tasks.filter(source =>
-      String(source.id) !== String(task.id) &&
-      source.subtaskTemplate &&
-      Array.isArray(source.subtaskTemplate.items) &&
-      source.subtaskTemplate.items.length
-    );
+    const templates = Array.isArray(db.templates)
+      ? db.templates.filter(template => Array.isArray(template.items) && template.items.length)
+      : [];
     const options = templates.length
-      ? '<option value="">Selecciona una plantilla…</option>' + templates.map(source =>
-          '<option value="' + escapeHtml(source.id) + '">' +
-          escapeHtml(source.subtaskTemplate.name || source.title) +
-          ' (' + source.subtaskTemplate.items.length + ' pasos)</option>'
+      ? '<option value="">Selecciona una plantilla…</option>' + templates.map(template =>
+          '<option value="' + escapeHtml(template.id) + '">' +
+          escapeHtml(template.name) + ' (' + template.items.length + ' pasos)</option>'
         ).join('')
-      : '<option value="">Todavía no hay plantillas guardadas</option>';
+      : '<option value="">No hay plantillas disponibles</option>';
     const subCount = Array.isArray(task.subtasks) ? task.subtasks.length : 0;
     const templateTools = '<div class="task-template-tools">' +
       '<div class="task-template-use"><select data-template-source="' + escapeHtml(task.id) + '" aria-label="Seleccionar plantilla">' +
       options + '</select><button type="button" data-template-action="apply" data-task-id="' + escapeHtml(task.id) +
-      '"' + (templates.length ? '' : ' disabled') + '>Aplicar</button></div>' +
+      '"' + (templates.length ? '' : ' disabled') + '>Aplicar</button>' +
+      '<button type="button" class="task-template-delete" title="Eliminar plantilla seleccionada" data-template-action="delete" data-task-id="' +
+      escapeHtml(task.id) + '"' + (templates.length ? '' : ' disabled') + '>×</button></div>' +
       '<button type="button" class="task-template-save" data-template-action="save" data-task-id="' + escapeHtml(task.id) +
-      '"' + (subCount ? '' : ' disabled') + '>' +
-      (task.subtaskTemplate ? 'Actualizar plantilla guardada' : 'Guardar checklist como plantilla') +
-      '</button></div>';
+      '"' + (subCount ? '' : ' disabled') + '>Guardar checklist como plantilla</button></div>';
 
     const utilityPanel = '<div class="task-extra-tools">' + recurrence + templateTools + '</div>';
     return html.replace(/<\/article>\s*$/, utilityPanel + '</article>');
@@ -129,20 +125,29 @@
     const task = findTask(button.dataset.taskId);
     if (!task) return;
 
+    if (!Array.isArray(db.templates)) db.templates = [];
     if (button.dataset.templateAction === 'save') {
       const items = Array.isArray(task.subtasks) ? task.subtasks : [];
-      if (!items.length) {
+      const titles = items.map(item => String(item.title || '').trim()).filter(Boolean);
+      if (!titles.length) {
         if (typeof toast === 'function') toast('Agrega subactividades antes de guardar una plantilla.');
         return;
       }
-      const suggested = task.subtaskTemplate?.name || (task.title + ' · Checklist');
-      const name = window.prompt('Nombre de la plantilla de checklist:', suggested);
+      const name = window.prompt('Nombre de la plantilla de checklist:', task.title + ' · Checklist');
       if (!name || !name.trim()) return;
-      task.subtaskTemplate = {
-        name: name.trim(),
-        items: items.map(item => String(item.title || '').trim()).filter(Boolean)
-      };
-      save(task, 'Plantilla de checklist guardada: ' + task.subtaskTemplate.name);
+      const normalized = name.trim().toLocaleLowerCase();
+      const existing = db.templates.find(template => String(template.name || '').trim().toLocaleLowerCase() === normalized);
+      if (existing) {
+        if (!window.confirm('Ya existe una plantilla con ese nombre. ¿Quieres reemplazar su checklist?')) return;
+        existing.items = titles;
+      } else {
+        db.templates.push({
+          id: typeof id === 'function' ? id() : 'tpl-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8),
+          name: name.trim(),
+          items: titles
+        });
+      }
+      save(task, 'Plantilla de checklist guardada: ' + name.trim());
       if (typeof toast === 'function') toast('Plantilla guardada y sincronizada');
       return;
     }
@@ -150,12 +155,12 @@
     if (button.dataset.templateAction === 'apply') {
       const card = button.closest('article.task');
       const picker = card && card.querySelector('select[data-template-source]');
-      const source = picker && findTask(picker.value);
-      if (!source || !source.subtaskTemplate || !Array.isArray(source.subtaskTemplate.items)) {
+      const template = picker && db.templates.find(item => String(item.id) === String(picker.value));
+      if (!template || !Array.isArray(template.items)) {
         if (typeof toast === 'function') toast('Selecciona una plantilla válida.');
         return;
       }
-      const items = source.subtaskTemplate.items.filter(Boolean);
+      const items = template.items.filter(Boolean);
       if (!items.length) return;
       const current = Array.isArray(task.subtasks) ? task.subtasks : [];
       if (current.length && !window.confirm('Se agregarán ' + items.length +
@@ -166,15 +171,82 @@
         title,
         done: false
       }));
-      save(task, 'Se aplicó la plantilla: ' + source.subtaskTemplate.name);
+      save(task, 'Se aplicó la plantilla: ' + template.name);
       if (typeof toast === 'function') toast('Checklist agregado desde la plantilla');
+      return;
+    }
+
+    if (button.dataset.templateAction === 'delete') {
+      const card = button.closest('article.task');
+      const picker = card && card.querySelector('select[data-template-source]');
+      const template = picker && db.templates.find(item => String(item.id) === String(picker.value));
+      if (!template) {
+        if (typeof toast === 'function') toast('Selecciona la plantilla que deseas eliminar.');
+        return;
+      }
+      if (String(template.id).startsWith('builtin-')) {
+        if (typeof toast === 'function') toast('Las plantillas iniciales no se pueden eliminar.');
+        return;
+      }
+      if (!window.confirm('¿Eliminar la plantilla "' + template.name + '"?')) return;
+      db.templates = db.templates.filter(item => String(item.id) !== String(template.id));
+      save(task, 'Se eliminó la plantilla: ' + template.name);
+      if (typeof toast === 'function') toast('Plantilla eliminada');
+      return;
     }
   });
 
   // Detecta las transiciones de estado y solo entonces genera la siguiente repetición.
+  if (!Array.isArray(db.templates)) db.templates = [];
+  const builtInTemplates = [
+    {id:'builtin-socialization',name:'Reunión / socialización',items:[
+      'Confirmar fecha, hora y lugar','Coordinar convocatoria con autoridad y JAC',
+      'Preparar y revisar presentación','Verificar logística y materiales',
+      'Realizar la reunión','Registrar asistencia y evidencias',
+      'Elaborar el acta','Registrar compromisos y responsables'
+    ]},
+    {id:'builtin-report',name:'Informe periódico',items:[
+      'Definir periodo y alcance','Recopilar información de las áreas',
+      'Consolidar cifras y soportes','Revisar evidencias y resultados',
+      'Redactar el informe','Realizar validación interna','Entregar y registrar el envío'
+    ]},
+    {id:'builtin-pqrs',name:'Gestión de PQRS',items:[
+      'Registrar la solicitud','Clasificar y asignar responsable',
+      'Recopilar información y soportes','Preparar la respuesta',
+      'Validar y aprobar la respuesta','Enviar la respuesta',
+      'Registrar cierre y evidencias'
+    ]},
+    {id:'builtin-comms',name:'Publicación de comunicación',items:[
+      'Definir objetivo y público','Redactar el contenido',
+      'Validar la información','Diseñar la pieza',
+      'Revisar logos y lineamientos','Programar la publicación',
+      'Monitorear resultados'
+    ]}
+  ];
+  let seedSavePending = false;
+  function ensureBuiltInTemplates() {
+    if (!Array.isArray(db.templates)) db.templates = [];
+    let added = false;
+    builtInTemplates.forEach(template => {
+      if (!db.templates.some(item => String(item.id) === template.id)) {
+        db.templates.push({...template, items:[...template.items]});
+        added = true;
+      }
+    });
+    if (added && !seedSavePending) {
+      seedSavePending = true;
+      setTimeout(() => {
+        seedSavePending = false;
+        if (typeof persist === 'function') persist();
+      }, 0);
+    }
+    return added;
+  }
+
   const knownStatuses = new Map(db.tasks.map(task => [String(task.id), task.status]));
   const originalRenderAll = renderAll;
   renderAll = function(...args) {
+    ensureBuiltInTemplates();
     const result = originalRenderAll.apply(this, args);
     db.tasks.forEach(task => knownStatuses.set(String(task.id), task.status));
     return result;
@@ -241,7 +313,7 @@
     .task-recurrence label{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:10px;font-weight:700;color:var(--ink)}
     .task-recurrence select,.task-template-use select{min-width:0;max-width:100%;border:1px solid var(--line);border-radius:7px;padding:6px 8px;background:var(--surface);color:var(--ink);font:inherit;font-size:10px}
     .task-recurrence small{font-size:9px;color:var(--muted)}
-    .task-template-tools{display:grid;gap:5px;min-width:0}
+    .task-template-tools{display:grid;gap:5px;min-width:0}.task-template-delete{border:1px solid var(--line);border-radius:7px;padding:4px 8px;background:var(--surface);color:var(--muted);font-size:13px}
     .task-template-use{display:flex;gap:5px;min-width:0}
     .task-template-use select{flex:1}
     .task-template-use button,.task-template-save{border:1px solid var(--line);border-radius:7px;padding:6px 9px;background:var(--surface);color:var(--ink);font-size:10px;font-weight:700}
