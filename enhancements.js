@@ -22,7 +22,7 @@
     await loadScript('./completion-check.js?v=4');
     await loadScript('./startup-alerts.js?v=5');
     await loadScript('./mobile-nav.js?v=1');
-    await loadScript('./subtasks.js?v=2');
+    await loadScript('./subtasks.js?v=3');
   } catch(e) {
     console.error('No fue posible cargar las mejoras del organizador',e);
   }
