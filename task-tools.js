@@ -246,10 +246,19 @@
   function ensureIddeaMeeting() {
     if (typeof currentUser === 'undefined' || !currentUser ||
         typeof remoteReady === 'undefined' || !remoteReady) return false;
+
+    // Marcador persistente: evita recrear el registro si el usuario lo elimina.
+    // Se almacena en db.templates, que ya está incluida en nube, respaldo y carga local.
+    if (!Array.isArray(db.templates)) db.templates = [];
+    const seedId = 'system-seed-iddea-meeting-v1';
+    if (db.templates.some(item => String(item.id) === seedId)) return false;
+
     const exists = db.tasks.some(task =>
       String(task.title || '').trim().toLocaleLowerCase() === 'reunión con iddea'
     );
-    if (exists) return false;
+    db.templates.push({id:seedId,name:'',items:[]});
+    if (exists) return 'seeded';
+
     const meeting = {
       id: typeof id === 'function' ? id() : 'iddea-' + Date.now(),
       title: 'Reunión con IDDEA',
@@ -269,19 +278,20 @@
     db.tasks.push(meeting);
     if (typeof log === 'function') log(meeting, 'Actividad creada');
     knownStatuses.set(String(meeting.id), meeting.status);
-    return true;
+    return 'created';
   }
 
   const knownStatuses = new Map(db.tasks.map(task => [String(task.id), task.status]));
   const originalRenderAll = renderAll;
   renderAll = function(...args) {
     ensureBuiltInTemplates();
-    const meetingCreated = ensureIddeaMeeting();
+    const meetingSeedResult = ensureIddeaMeeting();
     const result = originalRenderAll.apply(this, args);
     db.tasks.forEach(task => knownStatuses.set(String(task.id), task.status));
-    if (meetingCreated) setTimeout(() => {
+    if (meetingSeedResult) setTimeout(() => {
       if (typeof persist === 'function') persist();
-      if (typeof toast === 'function') toast('Se agregó la actividad Reunión con IDDEA');
+      if (meetingSeedResult === 'created' && typeof toast === 'function')
+        toast('Se agregó la actividad Reunión con IDDEA');
     }, 0);
     return result;
   };
