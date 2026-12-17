@@ -1,136 +1,79 @@
 (() => {
-  'use strict';
-  if (window.__workAlertsInstalled) return;
-  window.__workAlertsInstalled = true;
-  let shownForSession = false;
-
-  const escHtml = value => String(value ?? '').replace(/[&<>"']/g, c => ({
-    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
-  }[c]));
-
-  function dueDateTime(task) {
-    if (!task.due) return null;
-    const [y,m,d] = task.due.split('-').map(Number);
-    const [hh,mm] = (task.time || '23:59').split(':').map(Number);
-    return new Date(y, m - 1, d, hh || 0, mm || 0, 0, 0);
+'use strict';
+if (window.__liveHomeAlerts) return;
+window.__liveHomeAlerts = true;
+const one = (obj, keys) => { for (const k of keys) if (obj && obj[k] != null && obj[k] !== '') return obj[k]; return null; };
+const tasks = () => {
+  const source = window.db && (window.db.tasks || window.db.activities);
+  return Array.isArray(source) ? source : [];
+};
+const done = t => ['done','completed','complete','completada','completado'].includes(String(one(t,['status','state'])||'').toLowerCase());
+const due = t => one(t,['due','dueDate','deadline','fechaLimite','fecha_limite','date','startDate']);
+const clock = t => one(t,['time','hour','startTime','hora']);
+const kind = t => String(one(t,['type','kind','category'])||'').toLowerCase();
+const priority = t => String(one(t,['priority','prioridad'])||'').toLowerCase();
+const title = t => one(t,['title','name','titulo']) || 'Actividad sin título';
+function parseDate(t) {
+  const raw = due(t); if (!raw) return null;
+  const s = String(raw);
+  let d;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) {
+    const [y,m,day] = s.split('-').map(Number);
+    const [h,min] = String(clock(t)||'23:59').split(':').map(Number);
+    d = new Date(y,m-1,day,h||0,min||0);
+  } else d = new Date(s);
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+function fmt(d) { return d.toLocaleString('es-CO',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}); }
+function collect() {
+  const now = new Date(), limit = new Date(now.getTime()+86400000);
+  return tasks().filter(t=>!done(t)).map(t=>{
+    const date=parseDate(t), type=kind(t), isCommitment=/meeting|reunion|reunión|deliverable|entregable|commitment|compromiso/.test(type);
+    const reasons=[];
+    if(isCommitment && date && date>=now && date<=limit) reasons.push('Próximas 24 horas');
+    if(/high|alta|urgent|urgente/.test(priority(t))) reasons.push('Prioridad alta');
+    return {t,date,reasons};
+  }).filter(x=>x.reasons.length).sort((a,b)=>(a.date?.getTime()??Infinity)-(b.date?.getTime()??Infinity));
+}
+function homeNode() {
+  const candidates=['#dashboard','#view-dashboard','#dashboardView','[data-panel="dashboard"]','.dashboard-view','.dashboard-content'];
+  for(const s of candidates){const n=document.querySelector(s);if(n)return n;}
+  const btn=[...document.querySelectorAll('[data-view],button')].find(n=>/dashboard|inicio|home/i.test(n.textContent||''));
+  if(btn) {
+    const view=btn.getAttribute('data-view');
+    if(view){const n=document.querySelector('#'+CSS.escape(view)+', [data-view-panel="'+view+'"]');if(n)return n;}
   }
-
-  function collectAlerts() {
-    const now = new Date();
-    const limit = new Date(now.getTime() + 24 * 60 * 60 * 1000);
-    const grouped = new Map();
-    const active = (window.db?.tasks || db.tasks).filter(t => t.status !== 'done');
-
-    active.forEach(task => {
-      const reasons = [];
-      const deadline = dueDateTime(task);
-      const isCommitment = ['commitment','meeting','deliverable'].includes(task.type);
-      if (isCommitment && deadline && deadline >= now && deadline <= limit) {
-        reasons.push('Compromiso en las próximas 24 horas');
-      }
-      if (task.priority === 'high') reasons.push('Prioridad alta');
-      if (reasons.length) grouped.set(task.id, {task, reasons, deadline});
-    });
-
-    return [...grouped.values()].sort((a,b) => {
-      const ad = a.deadline?.getTime() ?? Number.MAX_SAFE_INTEGER;
-      const bd = b.deadline?.getTime() ?? Number.MAX_SAFE_INTEGER;
-      return ad - bd || String(a.task.title).localeCompare(String(b.task.title), 'es');
-    });
-  }
-
-  function fmtDeadline(task, date) {
-    if (!date) return 'Sin fecha límite';
-    const dateText = date.toLocaleDateString('es-CO', {weekday:'short', day:'numeric', month:'short'});
-    return task.time ? dateText + ' · ' + task.time : dateText + ' · durante el día';
-  }
-
-  function renderAlerts() {
-    const entries = collectAlerts();
-    if (!entries.length) return;
-    const commitmentCount = entries.filter(x => x.reasons.includes('Compromiso en las próximas 24 horas')).length;
-    const highCount = entries.filter(x => x.reasons.includes('Prioridad alta')).length;
-    const backdrop = document.createElement('div');
-    backdrop.className = 'work-alert-backdrop';
-    backdrop.id = 'workAlerts';
-    backdrop.innerHTML = `
-      <section class="work-alert-modal" role="dialog" aria-modal="true" aria-labelledby="workAlertTitle">
-        <header class="work-alert-head">
-          <div>
-            <div class="work-alert-eyebrow">CENTRO DE GESTIÓN · RESUMEN DE HOY</div>
-            <h2 id="workAlertTitle">Asuntos que requieren tu atención</h2>
-            <p>${entries.length} actividad(es) para revisar al iniciar.</p>
-          </div>
-          <button class="work-alert-close" type="button" aria-label="Cerrar notificaciones">×</button>
-        </header>
-        <div class="work-alert-counts">
-          <div><b>${commitmentCount}</b><span>En las próximas 24 h</span></div>
-          <div><b>${highCount}</b><span>Prioridad alta</span></div>
-        </div>
-        <div class="work-alert-list">
-          ${entries.map(({task,reasons,deadline}) => `
-            <button class="work-alert-item" type="button" data-task-id="${escHtml(task.id)}">
-              <span class="work-alert-item-main">
-                <strong>${escHtml(task.title)}</strong>
-                <small>${escHtml(task.type === 'meeting' ? 'Reunión' : task.type === 'deliverable' ? 'Entregable' : task.type === 'commitment' ? 'Compromiso' : 'Actividad')} · ${escHtml(task.area || 'Sin área')} · ${escHtml(fmtDeadline(task, deadline))}</small>
-                <span class="work-alert-tags">${reasons.map(reason => `<i class="${reason === 'Prioridad alta' ? 'high' : 'soon'}">${escHtml(reason)}</i>`).join('')}</span>
-              </span>
-              <span class="work-alert-arrow" aria-hidden="true">›</span>
-            </button>
-          `).join('')}
-        </div>
-        <footer class="work-alert-foot">
-          <span>Las actividades completadas no aparecen en este resumen.</span>
-          <button class="work-alert-dismiss" type="button">Entendido</button>
-        </footer>
-      </section>`;
-    document.body.appendChild(backdrop);
-
-    const close = () => backdrop.remove();
-    backdrop.querySelector('.work-alert-close').addEventListener('click', close);
-    backdrop.querySelector('.work-alert-dismiss').addEventListener('click', close);
-    backdrop.addEventListener('click', event => { if (event.target === backdrop) close(); });
-    backdrop.addEventListener('click', event => {
-      const item = event.target.closest('[data-task-id]');
-      if (!item) return;
-      const taskId = item.getAttribute('data-task-id');
-      close();
-      if (typeof show === 'function') show('activities');
-      if (typeof editTask === 'function') editTask(taskId);
-    });
-    document.addEventListener('keydown', function onKey(event) {
-      if (event.key === 'Escape' && document.getElementById('workAlerts')) {
-        close();
-        document.removeEventListener('keydown', onKey);
-      }
-    });
-    const firstClose = backdrop.querySelector('.work-alert-close');
-    if (firstClose) firstClose.focus();
-  }
-
-  function showOnceAfterSync() {
-    if (shownForSession || !remoteReady || !currentUser) return;
-    shownForSession = true;
-    window.setTimeout(renderAlerts, 180);
-  }
-
-  const originalEnterWorkspace = enterWorkspace;
-  enterWorkspace = async function(user) {
-    await originalEnterWorkspace(user);
-    showOnceAfterSync();
-  };
-
-  if (remoteReady && currentUser) showOnceAfterSync();
-  else {
-    let attempts = 0;
-    const readyCheck = window.setInterval(() => {
-      attempts += 1;
-      if (remoteReady && currentUser) {
-        window.clearInterval(readyCheck);
-        showOnceAfterSync();
-      } else if (attempts >= 80) {
-        window.clearInterval(readyCheck);
-      }
-    }, 250);
-  }
+  return document.querySelector('main .view.active, main .view:not([hidden]), main') || document.querySelector('main');
+}
+function ensurePanel() {
+  let panel=document.getElementById('liveHomeAlerts');
+  const host=homeNode();
+  if(!host)return null;
+  if(!panel){
+    panel=document.createElement('section');panel.id='liveHomeAlerts';panel.className='live-home-alerts';
+    host.prepend(panel);
+  } else if(!host.contains(panel)) host.prepend(panel);
+  return panel;
+}
+function render() {
+  const panel=ensurePanel(); if(!panel)return;
+  const items=collect();
+  const imminent=items.filter(x=>x.reasons.includes('Próximas 24 horas')).length;
+  const high=items.filter(x=>x.reasons.includes('Prioridad alta')).length;
+  panel.innerHTML='<div class="lha-head"><div><span class="lha-kicker">SEGUIMIENTO EN TIEMPO REAL</span><h3>Alertas y próximos compromisos</h3><p>Se actualiza automáticamente con tus actividades.</p></div><span class="lha-live"><i></i> Actualizado</span></div>'+
+  '<div class="lha-stats"><div><b>'+imminent+'</b><span>Próximas 24 h</span></div><div><b>'+high+'</b><span>Prioridad alta</span></div></div>'+
+  (items.length?'<div class="lha-list">'+items.map(x=>'<article class="lha-item"><div class="lha-item-copy"><strong>'+escapeHtml(title(x.t))+'</strong><small>'+(x.date?escapeHtml(fmt(x.date)):'Sin fecha')+' · '+escapeHtml(one(x.t,['area','project','proyecto'])||'Sin área')+'</small><span>'+x.reasons.map(r=>'<i class="'+(r==='Prioridad alta'?'high':'soon')+'">'+r+'</i>').join('')+'</span></div></article>').join('')+'</div>':'<div class="lha-empty">No tienes compromisos en las próximas 24 horas ni actividades de prioridad alta pendientes.</div>');
+}
+function escapeHtml(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+let queued=false;
+function schedule(){if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;render();});}
+const observer=new MutationObserver(schedule);
+observer.observe(document.body,{childList:true,subtree:true});
+document.addEventListener('click',()=>setTimeout(schedule,80),true);
+document.addEventListener('change',schedule,true);
+document.addEventListener('input',schedule,true);
+window.addEventListener('focus',schedule);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)schedule();});
+setInterval(schedule,15000);
+schedule();
 })();
