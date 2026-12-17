@@ -1,1 +1,29 @@
-(async()=>{try{const r=await fetch('./enhancements-data.gz.b64?v=1',{cache:'no-store'});if(!r.ok)throw new Error('No se pudo cargar el catálogo de actividades');const raw=atob((await r.text()).trim());const bytes=Uint8Array.from(raw,c=>c.charCodeAt(0));const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));const source=await new Response(stream).text();const script=document.createElement('script');script.textContent=source;document.body.appendChild(script);const check=document.createElement('script');check.src='./completion-check.js?v=4';document.body.appendChild(check);const alerts=document.createElement('script');alerts.src='./startup-alerts.js?v=5';document.body.appendChild(alerts);const nav=document.createElement('script');nav.src='./mobile-nav.js?v=1';document.body.appendChild(nav)}catch(e){console.error('No fue posible cargar las mejoras del organizador',e)}})();
+(async()=>{
+  try {
+    const r=await fetch('./enhancements-data.gz.b64?v=1',{cache:'no-store'});
+    if(!r.ok) throw new Error('No se pudo cargar el catálogo de actividades');
+    const raw=atob((await r.text()).trim());
+    const bytes=Uint8Array.from(raw,c=>c.charCodeAt(0));
+    const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+    const source=await new Response(stream).text();
+    const base=document.createElement('script');
+    base.textContent=source;
+    document.body.appendChild(base);
+
+    const loadScript=src=>new Promise((resolve,reject)=>{
+      const script=document.createElement('script');
+      script.src=src;
+      script.onload=resolve;
+      script.onerror=()=>reject(new Error('No se pudo cargar '+src));
+      document.body.appendChild(script);
+    });
+
+    // Orden secuencial: ambos módulos pueden envolver taskCard, por eso deben cargarse uno después del otro.
+    await loadScript('./completion-check.js?v=4');
+    await loadScript('./startup-alerts.js?v=5');
+    await loadScript('./mobile-nav.js?v=1');
+    await loadScript('./subtasks.js?v=1');
+  } catch(e) {
+    console.error('No fue posible cargar las mejoras del organizador',e);
+  }
+})();
