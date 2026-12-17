@@ -30,7 +30,7 @@
         const bytes = Uint8Array.from(binary, c => c.charCodeAt(0));
         const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
         let appHtml = await new Response(stream).text();
-        appHtml = appHtml.replace('</head>', '<link rel="stylesheet" href="./mobile.css?v=1"></head>');
+        appHtml = appHtml.replace('</head>', '<link rel="stylesheet" href="./mobile.css?v=2"></head>');
         document.open();
         document.write(appHtml);
         document.close();
