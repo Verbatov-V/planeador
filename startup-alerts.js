@@ -4,12 +4,25 @@ if (window.__liveHomeAlerts) return;
 window.__liveHomeAlerts = true;
 const one = (obj, keys) => { for (const k of keys) if (obj && obj[k] != null && obj[k] !== '') return obj[k]; return null; };
 const tasks = () => {
-  const source = window.db && (window.db.tasks || window.db.activities);
-  return Array.isArray(source) ? source : [];
+  const root = window.db || window.state || {};
+  const collections = ['tasks','activities','commitments','events','appointments'];
+  const all = [];
+  for (const key of collections) {
+    const value = root[key];
+    if (Array.isArray(value)) all.push(...value);
+  }
+  const seen = new Set();
+  return all.filter(item => {
+    if (!item || typeof item !== 'object') return false;
+    const key = item.id != null ? String(item.id) : item;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
 };
 const done = t => ['done','completed','complete','completada','completado'].includes(String(one(t,['status','state'])||'').toLowerCase());
-const due = t => one(t,['due','dueDate','deadline','fechaLimite','fecha_limite','date','startDate']);
-const clock = t => one(t,['time','hour','startTime','hora']);
+const due = t => one(t,['due','dueDate','deadline','fechaLimite','fecha_limite','date','startDate','scheduledAt','datetime','dateTime','fecha','fechaHora','fecha_hora']);
+const clock = t => one(t,['time','hour','startTime','hora','start_time','horaInicio','hora_inicio']);
 const kind = t => String(one(t,['type','kind','category'])||'').toLowerCase();
 const priority = t => String(one(t,['priority','prioridad'])||'').toLowerCase();
 const title = t => one(t,['title','name','titulo']) || 'Actividad sin título';
@@ -21,6 +34,10 @@ function parseDate(t) {
     const [y,m,day] = s.split('-').map(Number);
     const [h,min] = String(clock(t)||'23:59').split(':').map(Number);
     d = new Date(y,m-1,day,h||0,min||0);
+  } else if (/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(s)) {
+    const [day,month,year] = s.split('/').map(Number);
+    const [h,min] = String(clock(t)||'23:59').split(':').map(Number);
+    d = new Date(year,month-1,day,h||0,min||0);
   } else d = new Date(s);
   return Number.isNaN(d.getTime()) ? null : d;
 }
@@ -28,9 +45,9 @@ function fmt(d) { return d.toLocaleString('es-CO',{weekday:'short',day:'numeric'
 function collect() {
   const now = new Date(), limit = new Date(now.getTime()+86400000);
   return tasks().filter(t=>!done(t)).map(t=>{
-    const date=parseDate(t), type=kind(t), isCommitment=/meeting|reunion|reunión|deliverable|entregable|commitment|compromiso/.test(type);
+    const date=parseDate(t);
     const reasons=[];
-    if(isCommitment && date && date>=now && date<=limit) reasons.push('Próximas 24 horas');
+    if(date && date>=now && date<=limit) reasons.push('Próximas 24 horas');
     if(/high|alta|urgent|urgente/.test(priority(t))) reasons.push('Prioridad alta');
     return {t,date,reasons};
   }).filter(x=>x.reasons.length).sort((a,b)=>(a.date?.getTime()??Infinity)-(b.date?.getTime()??Infinity));
