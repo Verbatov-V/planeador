@@ -97,7 +97,7 @@
       '<div class="subtasks-heading">' +
         '<button type="button" class="subtasks-toggle" data-subtask-action="toggle" data-task-id="' + escapeHtml(task.id) +
           '" aria-expanded="' + String(open) + '">' +
-          '<span>☷ Subactividades</span><span class="subtasks-count">' + completed + '/' + total + '</span>' +
+          '<span>☷ Subactividades</span><span class="subtasks-count">' + completed + '/' + total + ' · ' + percent + '%</span>' +
           '<span class="subtasks-chevron">' + (open ? '−' : '+') + '</span>' +
         '</button>' +
         (total ? '<div class="subtasks-progress"><span style="width:' + percent + '%"></span></div>' : '') +
