@@ -322,4 +322,6 @@
     @media(max-width:760px){.task-extra-tools{grid-template-columns:1fr}.task-recurrence select,.task-template-use select{font-size:16px}.task-template-use button,.task-template-save{font-size:11px}}
   `;
   document.head.appendChild(style);
+  ensureBuiltInTemplates();
+  renderAll();
 })();
