@@ -20,24 +20,50 @@
 
   function updateParentCompletion(task) {
     const items = Array.isArray(task.subtasks) ? task.subtasks : [];
-    const allDone = items.length > 0 && items.every(item => item.done === true);
+    const completed = items.filter(item => item.done === true).length;
+    const total = items.length;
+    const autoManaged = !!(task.subtasksAutoInProgress || task.subtasksAutoCompleted);
 
-    if (allDone && task.status !== 'done') {
-      task.subtasksPreviousStatus = task.status || 'pending';
-      task.subtasksAutoCompleted = true;
-      task.status = 'done';
-      return 'Actividad completada automáticamente: todas las subactividades están listas.';
-    }
-
-    if (!allDone && task.subtasksAutoCompleted) {
-      if (task.status === 'done') {
-        const previous = task.subtasksPreviousStatus;
-        task.status = previous && previous !== 'done' ? previous : 'progress';
+    // Si no quedan casillas marcadas, devuelve la actividad al estado que tenía antes
+    // de que el checklist empezara a controlar su estado.
+    if (completed === 0) {
+      if (autoManaged) {
+        task.status = task.subtasksPreviousStatus || 'pending';
+        delete task.subtasksAutoInProgress;
+        delete task.subtasksAutoCompleted;
+        delete task.subtasksPreviousStatus;
+        return 'Actividad devuelta a su estado anterior.';
       }
-      delete task.subtasksAutoCompleted;
-      delete task.subtasksPreviousStatus;
-      return 'Actividad reabierta porque quedan subactividades pendientes.';
+      return '';
     }
+
+    // Todas las subactividades marcadas: completar la actividad principal.
+    if (completed === total) {
+      if (task.status !== 'done' || task.subtasksAutoInProgress) {
+        if (!autoManaged) task.subtasksPreviousStatus = task.status || 'pending';
+        task.status = 'done';
+        task.subtasksAutoCompleted = true;
+        delete task.subtasksAutoInProgress;
+        return 'Actividad completada automáticamente: todas las subactividades están listas.';
+      }
+      return '';
+    }
+
+    // Al marcar al menos una casilla, pero no todas, la actividad pasa a ejecución.
+    if (task.status !== 'progress') {
+      if (!autoManaged) task.subtasksPreviousStatus = task.status || 'pending';
+      task.status = 'progress';
+      task.subtasksAutoInProgress = true;
+      delete task.subtasksAutoCompleted;
+      return 'Actividad en ejecución: comenzaste a completar sus subactividades.';
+    }
+
+    // Mantiene el control automático aunque la actividad ya estuviera en ejecución.
+    if (!autoManaged) {
+      task.subtasksPreviousStatus = task.status;
+      task.subtasksAutoInProgress = true;
+    }
+    delete task.subtasksAutoCompleted;
     return '';
   }
 
