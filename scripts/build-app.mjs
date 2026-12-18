@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 /**
- * Rebuild the published app bundle from readable source files.
+ * Rebuild the published app bundle from ordered, readable source fragments.
+ * The fragments are concatenated into one classic script to preserve globals,
+ * function declarations, inline HTML handlers, and the original execution order.
  * No dependencies are required; run with Node.js 18 or newer.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -12,7 +14,19 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const read = (name) => readFileSync(join(root, 'src', name), 'utf8');
 const template = read('index.html');
 const styles = read('styles.css');
-const appScript = read('app.js');
+const moduleFiles = [
+  'modules/01-state-persistence.js',
+  'modules/02-authentication.js',
+  'modules/03-domain-and-views.js',
+  'modules/04-activities-and-projects.js',
+  'modules/05-backup-export-startup.js'
+];
+const fragments = moduleFiles.map((name) => {
+  const source = read(name);
+  if (!source.length) throw new Error(`El módulo fuente está vacío: ${name}`);
+  return source;
+});
+const appScript = fragments.join('');
 
 function replaceMarker(source, marker, replacement) {
   const count = source.split(marker).length - 1;
@@ -57,5 +71,5 @@ function buildGzip(buffer) {
 
 const gzip = buildGzip(input);
 if (!gunzipSync(gzip).equals(input)) throw new Error('La validación GZIP falló.');
-writeFileSync(join(root, 'app.gz.b64'), gzip.toString('base64') + '\n', 'utf8');
-console.log(`Generado app.gz.b64 desde src/ (${input.length} bytes).`);
+writeFileSync(join(root, 'app.gz.b64'), gzip.toString('base64') + String.fromCharCode(10), 'utf8');
+console.log(`Generado app.gz.b64 desde ${moduleFiles.length} módulos fuente (${input.length} bytes).`);
