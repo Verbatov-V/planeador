@@ -332,6 +332,9 @@
       else delete next.reminderAt;
     } else delete next.reminderAt;
     delete next.reminderSentAt;
+    if (Array.isArray(task.reminderSentOccurrences) && task.reminderSentOccurrences.includes(nextDue)) {
+      next.reminderSentAt = new Date().toISOString();
+    }
     return next;
   }
 
