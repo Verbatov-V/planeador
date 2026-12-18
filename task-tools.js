@@ -19,7 +19,7 @@
     yearly: 'Anual'
   };
 
-  function shiftDate(value, frequency) {
+  function shiftDate(value, frequency, anchorDay = null) {
     if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(String(value))) return '';
     const [year, month, day] = String(value).split('-').map(Number);
     const date = new Date(year, month - 1, day, 12, 0, 0, 0);
@@ -29,11 +29,11 @@
       date.setDate(1);
       date.setMonth(date.getMonth() + 1);
       const lastDay = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
-      date.setDate(Math.min(day, lastDay));
+      date.setDate(Math.min(Number(anchorDay) || day, lastDay));
     } else if (frequency === 'yearly') {
       const targetYear = year + 1;
       const lastDay = new Date(targetYear, month, 0).getDate();
-      date.setFullYear(targetYear, month - 1, Math.min(day, lastDay));
+      date.setFullYear(targetYear, month - 1, Math.min(Number(anchorDay) || day, lastDay));
     } else return '';
     return date.getFullYear() + '-' +
       String(date.getMonth() + 1).padStart(2, '0') + '-' +
@@ -110,7 +110,14 @@
     }
 
     task.recurrenceFrequency = frequency || '';
-    if (!frequency) delete task.recurrenceGenerated;
+    if (frequency) {
+      task.recurrenceSeriesId = task.recurrenceSeriesId || task.id;
+      task.recurrenceAnchorDay = task.recurrenceAnchorDay || Number(String(task.due).slice(-2));
+    } else {
+      delete task.recurrenceGenerated;
+      delete task.recurrenceSeriesId;
+      delete task.recurrenceAnchorDay;
+    }
     save(task, frequency
       ? 'Repetición configurada: ' + frequencies[frequency]
       : 'Se desactivó la repetición');
@@ -297,7 +304,7 @@
   };
 
   function createNextOccurrence(task, frequency) {
-    const nextDue = shiftDate(task.due, frequency);
+    const nextDue = shiftDate(task.due, frequency, task.recurrenceAnchorDay);
     if (!nextDue) return null;
     const next = {
       ...task,
@@ -307,6 +314,8 @@
       start: task.start ? (shiftDate(task.start, frequency) || task.start) : '',
       created: Date.now(),
       recurrenceGenerated: false,
+      recurrenceSeriesId: task.recurrenceSeriesId || task.id,
+      recurrenceAnchorDay: task.recurrenceAnchorDay || Number(String(task.due).slice(-2)),
       subtasks: (Array.isArray(task.subtasks) ? task.subtasks : []).map(item => ({
         id: typeof id === 'function' ? id() : 'sub-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8),
         title: item.title,
@@ -317,7 +326,11 @@
     delete next.subtasksAutoInProgress;
     delete next.subtasksPreviousStatus;
     delete next.subtaskTemplate;
-    delete next.reminderAt;
+    if (Number(next.reminderLeadMinutes) > 0 && next.eventTime) {
+      const eventAt = new Date(next.due + 'T' + next.eventTime + ':00');
+      if (!Number.isNaN(eventAt.getTime())) next.reminderAt = new Date(eventAt.getTime() - Number(next.reminderLeadMinutes) * 60000).toISOString();
+      else delete next.reminderAt;
+    } else delete next.reminderAt;
     delete next.reminderSentAt;
     return next;
   }
