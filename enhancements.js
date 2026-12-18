@@ -28,6 +28,7 @@
     await loadScript('./workflow-stage2.js?v=2');
     await loadScript('./recurrence-reminders.js?v=3');
     await loadScript('./dashboard-redesign.js?v=3');
+    await loadScript('./activity-location.js?v=1');
   } catch(e) {
     console.error('No fue posible cargar las mejoras del organizador',e);
   }
