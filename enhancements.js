@@ -19,7 +19,7 @@
     });
 
     // Core shared hooks are loaded before feature modules register extensions.
-    await loadScript('./app-core.js?v=1');
+    await loadScript('./app-core.js?v=2');
 
     // Orden secuencial: los módulos registran extensiones en AppCore.
     await loadScript('./completion-check.js?v=6');
