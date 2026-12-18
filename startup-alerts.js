@@ -109,13 +109,61 @@ document.addEventListener('click',event=>{
   event.preventDefault();
   event.stopPropagation();
   if(button.disabled)return;
-  const id=button.dataset.lhaComplete;
-  if(typeof window.toggleTaskComplete!=='function'){
-    if(typeof window.toast==='function')window.toast('No fue posible completar esta actividad desde las alertas.');
+
+  const id=String(button.dataset.lhaComplete||'');
+  let root=null;
+  try { if(typeof db!=='undefined') root=db; } catch (_) {}
+  if(!root||!Array.isArray(root.tasks)){
+    if(typeof toast==='function')toast('No fue posible acceder a las actividades.');
     return;
   }
-  window.toggleTaskComplete(id);
-  setTimeout(schedule,100);
+  const task=root.tasks.find(item=>String(item.id)===id);
+  if(!task){
+    if(typeof toast==='function')toast('No se encontró la actividad. Actualiza las alertas.');
+    schedule();
+    return;
+  }
+  if(done(task)){
+    schedule();
+    return;
+  }
+
+  const blockers=Array.isArray(task.dependsOn)?task.dependsOn
+    .map(depId=>root.tasks.find(item=>String(item.id)===String(depId)))
+    .filter(item=>item&& !done(item)):[];
+  if(blockers.length){
+    if(typeof toast==='function')toast('No puedes completar esta actividad: primero resuelve sus dependencias.');
+    schedule();
+    return;
+  }
+
+  const previous=String(task.status||'pending');
+  task.status='done';
+  if(typeof log==='function'){
+    const previousLabel=(typeof ST!=='undefined'&&ST[previous])||previous;
+    const nextLabel=(typeof ST!=='undefined'&&ST.done)||'Completada';
+    log(task,'Estado: '+previousLabel+' → '+nextLabel);
+  }
+  if(typeof persist!=='function'){
+    task.status=previous;
+    if(typeof toast==='function')toast('No fue posible guardar el cambio de estado.');
+    return;
+  }
+
+  try{
+    persist();
+    if(!done(task)){
+      if(typeof toast==='function')toast('La actividad no pudo completarse. Revisa sus dependencias.');
+      schedule();
+      return;
+    }
+    if(typeof toast==='function')toast('Actividad completada');
+    schedule();
+  }catch(error){
+    task.status=previous;
+    if(typeof toast==='function')toast('No fue posible guardar el cambio: '+(error&&error.message?error.message:'error'));
+    schedule();
+  }
 });
 let queued=false;
 function schedule(){if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;render();});}
