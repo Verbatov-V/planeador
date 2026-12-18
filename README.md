@@ -7,6 +7,7 @@ Aplicación web personal para organizar actividades, compromisos y proyectos.
 - `index.html`: punto de entrada. Descarga y descomprime el paquete principal.
 - `app.gz.b64`: paquete comprimido de la aplicación principal.
 - `enhancements.js`: cargador secuencial de módulos auxiliares.
+- `app-core.js`: registro central de extensiones para persistencia, renderizado, formularios y tarjetas.
 - `enhancements-data.gz.b64`: catálogo y lógica auxiliar compartida.
 - `startup-alerts.js`, `dashboard-redesign.js`, `activity-location.js`, `task-tools.js`, `subtasks.js`, `workflow-stage2.js`, `recurrence-reminders.js`, `productivity.js`, `completion-check.js` y `mobile-nav.js`: funcionalidades complementarias.
 - `mobile.css`: estilos adaptables.
@@ -20,6 +21,18 @@ Los datos de trabajo no se guardan en el repositorio de GitHub.
 - GitHub almacena únicamente el código y los archivos necesarios para publicar la aplicación.
 
 La sincronización se realiza con la sesión autenticada y las políticas RLS de Supabase. El indicador de cuenta permite comprobar el estado de sincronización.
+
+## Núcleo de extensiones
+
+Los módulos no deben reemplazar las funciones compartidas (`persist`, `renderAll`, `taskCard` u `openTask`). Deben registrar sus comportamientos en `window.AppCore` mediante prioridades explícitas:
+
+- `beforePersist`: validaciones y transformaciones que deben ocurrir antes de construir el snapshot local y de nube.
+- `afterPersist`: tareas posteriores al ciclo de guardado.
+- `beforeRender` / `afterRender`: preparación y actualización de vistas.
+- `afterOpenTask`: extensión del formulario una vez cargado el registro.
+- `taskCard`: decoradores que reciben el HTML base y devuelven la tarjeta extendida.
+
+El orden se determina por prioridad ascendente. El cargador debe ejecutar `app-core.js` antes de los módulos que registran extensiones. Los errores de una extensión se aíslan y se registran en consola.
 
 ## Respaldo y recuperación
 
