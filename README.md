@@ -47,6 +47,16 @@ git diff --exit-code -- app.gz.b64
 
 `check-app.mjs` valida la sintaxis de los módulos fuente, el ensamblado del JavaScript principal y los contratos esenciales de `AppCore` (prioridad, aislamiento de errores y bloqueo ante fallos de `beforePersist`). GitHub Actions ejecuta estas mismas comprobaciones en cada pull request y en cada actualización de `main`, y verifica que el paquete publicado pueda reproducirse sin diferencias.
 
+## Pruebas funcionales
+
+La suite funcional se ejecuta con:
+
+```bash
+node scripts/test-functional.mjs
+```
+
+Usa entornos aislados con almacenamiento local, DOM y Supabase simulados. Comprueba persistencia y sincronización, fallos de renderizado y de red, generación de tareas recurrentes y reglas de dependencias. No accede a los datos reales del usuario ni necesita credenciales.
+
 ## Persistencia y sincronización
 
 Los datos de trabajo no se guardan en el repositorio de GitHub.
