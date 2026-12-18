@@ -26,6 +26,7 @@
     await loadScript('./task-tools.js?v=6');
     await loadScript('./productivity.js?v=2');
     await loadScript('./workflow-stage2.js?v=2');
+    await loadScript('./recurrence-reminders.js?v=1');
   } catch(e) {
     console.error('No fue posible cargar las mejoras del organizador',e);
   }
