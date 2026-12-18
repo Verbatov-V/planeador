@@ -23,7 +23,7 @@
     await loadScript('./startup-alerts.js?v=5');
     await loadScript('./mobile-nav.js?v=1');
     await loadScript('./subtasks.js?v=3');
-    await loadScript('./task-tools.js?v=6');
+    await loadScript('./task-tools.js?v=7');
     await loadScript('./productivity.js?v=2');
     await loadScript('./workflow-stage2.js?v=2');
     await loadScript('./recurrence-reminders.js?v=1');
