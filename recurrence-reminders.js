@@ -168,52 +168,68 @@
 
   function checkProjectedRecurrenceReminders() {
     const now = Date.now();
-    const latestBySeries = new Map();
+    const groups = new Map();
     db.tasks.forEach(task => {
-      if (!task.due || !task.recurrenceFrequency || !(Number(task.reminderLeadMinutes) > 0) || !task.eventTime) return;
+      if (!task.due || !task.recurrenceFrequency) return;
       const key = seriesKey(task);
-      const previous = latestBySeries.get(key);
-      if (!previous || String(task.due) > String(previous.due)) latestBySeries.set(key, task);
+      const group = groups.get(key) || { first:task, latest:task };
+      if (String(task.due) < String(group.first.due)) group.first = task;
+      if (String(task.due) > String(group.latest.due)) group.latest = task;
+      groups.set(key, group);
     });
-    let changed = false;
-    latestBySeries.forEach((base, key) => {
-      const nextDate = shiftDateKey(base.due, base.recurrenceFrequency,
-        base.recurrenceAnchorDay || Number(String(base.due).slice(-2)));
-      if (!nextDate) return;
-      const materialized = db.tasks.some(task => seriesKey(task) === key && String(task.due) === nextDate);
-      if (materialized) return; // The ordinary reminder monitor handles saved occurrences.
-      const eventAt = new Date(nextDate + 'T' + base.eventTime + ':00');
-      const eventTimeMs = eventAt.getTime();
-      if (!Number.isFinite(eventTimeMs) || eventTimeMs <= now) return;
-      const triggerAt = eventTimeMs - Number(base.reminderLeadMinutes) * 60000;
-      if (triggerAt > now) return;
-      if (!Array.isArray(base.reminderSentOccurrences)) base.reminderSentOccurrences = [];
-      if (base.reminderSentOccurrences.includes(nextDate)) return;
 
-      base.reminderSentOccurrences.push(nextDate);
-      const dateLabel = eventAt.toLocaleString('es-CO', {dateStyle:'medium', timeStyle:'short'});
-      const body = 'Próxima repetición: ' + dateLabel + '.';
-      if ('Notification' in window && window.Notification.permission === 'granted') {
-        try {
-          const notification = new window.Notification(base.title || 'Recordatorio de actividad', {
-            body, tag:'task-' + base.id + '-' + nextDate
-          });
-          notification.onclick = () => {
-            window.focus();
-            if (typeof editTask === 'function') editTask(base.id);
-          };
-        } catch (_) {
-          if (typeof toast === 'function') toast('Recordatorio: ' + (base.title || 'Actividad') + ' · ' + dateLabel);
+    let changed = false;
+    groups.forEach(({first, latest}, key) => {
+      const lead = Number(latest.reminderLeadMinutes);
+      const eventTime = latest.eventTime;
+      if (!(lead > 0) || !eventTime) return;
+
+      let occurrenceDate = String(first.due);
+      const anchor = latest.recurrenceAnchorDay || Number(occurrenceDate.slice(-2));
+      for (let index = 0; index < 10000; index++) {
+        occurrenceDate = shiftDateKey(occurrenceDate, latest.recurrenceFrequency, anchor);
+        if (!occurrenceDate) break;
+
+        const exists = db.tasks.some(task =>
+          seriesKey(task) === key && String(task.due) === occurrenceDate);
+        if (exists) continue; // The stored occurrence is handled by the standard reminder monitor.
+
+        const eventAt = new Date(occurrenceDate + 'T' + eventTime + ':00');
+        const eventMs = eventAt.getTime();
+        if (!Number.isFinite(eventMs)) break;
+        if (eventMs <= now) continue;
+
+        const triggerAt = eventMs - lead * 60000;
+        if (triggerAt > now) break; // Later occurrences are even further in the future.
+
+        if (!Array.isArray(latest.reminderSentOccurrences)) latest.reminderSentOccurrences = [];
+        if (latest.reminderSentOccurrences.includes(occurrenceDate)) continue;
+
+        latest.reminderSentOccurrences.push(occurrenceDate);
+        const dateLabel = eventAt.toLocaleString('es-CO', {dateStyle:'medium', timeStyle:'short'});
+        const body = 'Próxima repetición: ' + dateLabel + '.';
+        if ('Notification' in window && window.Notification.permission === 'granted') {
+          try {
+            const notification = new window.Notification(latest.title || 'Recordatorio de actividad', {
+              body, tag:'task-' + latest.id + '-' + occurrenceDate
+            });
+            notification.onclick = () => {
+              window.focus();
+              if (typeof editTask === 'function') editTask(latest.id);
+            };
+          } catch (_) {
+            if (typeof toast === 'function') toast('Recordatorio: ' + (latest.title || 'Actividad') + ' · ' + dateLabel);
+          }
+        } else if (typeof toast === 'function') {
+          toast('Recordatorio: ' + (latest.title || 'Actividad') + ' · ' + dateLabel);
         }
-      } else if (typeof toast === 'function') {
-        toast('Recordatorio: ' + (base.title || 'Actividad') + ' · ' + dateLabel);
+        changed = true;
       }
-      changed = true;
     });
     if (changed && typeof persist === 'function') persist();
   }
 
-  const recurrenceReminderTimer = setInterval(checkProjectedRecurrenceReminders, 15000);
+  setInterval(checkProjectedRecurrenceReminders, 15000);
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) checkProjectedRecurrenceReminders();
   });
