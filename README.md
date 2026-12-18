@@ -20,6 +20,21 @@ Aplicación web personal para organizar actividades, compromisos y proyectos.
 - El script ensambla los bloques en sus posiciones originales y valida la integridad del GZIP antes de escribir el artefacto.
 - La extracción inicial conserva el documento original; no cambia el cargador, los módulos ni la conexión con Supabase.
 
+
+## Módulos JavaScript del núcleo
+
+El JavaScript principal se mantiene en fragmentos de fuente dentro de `src/modules/`. El generador los concatena, en el orden indicado en `scripts/build-app.mjs`, dentro de un único script clásico. Esto conserva el ámbito global que utilizan los manejadores HTML, las funciones compartidas y las extensiones de `AppCore`.
+
+Orden actual:
+
+1. `01-state-persistence.js`: estado, almacenamiento local y sincronización.
+2. `02-authentication.js`: inicio de sesión, sesión y carga del espacio de trabajo.
+3. `03-domain-and-views.js`: utilidades de dominio, tarjetas y renderizado de vistas.
+4. `04-activities-and-projects.js`: formularios, navegación y operaciones de actividades/proyectos.
+5. `05-backup-export-startup.js`: exportación, importación, informes y arranque.
+
+Editar los fragmentos fuente y ejecutar `node scripts/build-app.mjs` para regenerar el paquete. No cargar estos fragmentos individualmente desde el navegador.
+
 ## Persistencia y sincronización
 
 Los datos de trabajo no se guardan en el repositorio de GitHub.
