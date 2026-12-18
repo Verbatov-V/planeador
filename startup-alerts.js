@@ -159,8 +159,7 @@ window.completeAlertTask = function(button) {
 
 let queued=false;
 function schedule(){if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;render();});}
-const observer=new MutationObserver(schedule);
-observer.observe(document.body,{childList:true,subtree:true});
+// Se evita observar todo el DOM: render() modifica este mismo panel y generaba nuevos ciclos de renderizado.
 document.addEventListener('click',()=>setTimeout(schedule,80),true);
 document.addEventListener('change',schedule,true);
 document.addEventListener('input',schedule,true);
