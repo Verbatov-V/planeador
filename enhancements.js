@@ -10,9 +10,6 @@
     base.textContent=source;
     document.body.appendChild(base);
 
-    // Core shared hooks are loaded before modules that register extensions.
-    await loadScript('./app-core.js?v=1');
-
     const loadScript=src=>new Promise((resolve,reject)=>{
       const script=document.createElement('script');
       script.src=src;
@@ -21,7 +18,10 @@
       document.body.appendChild(script);
     });
 
-    // Orden secuencial: ambos módulos pueden envolver taskCard, por eso deben cargarse uno después del otro.
+    // Core shared hooks are loaded before feature modules register extensions.
+    await loadScript('./app-core.js?v=1');
+
+    // Orden secuencial: los módulos registran extensiones en AppCore.
     await loadScript('./completion-check.js?v=6');
     await loadScript('./startup-alerts.js?v=10');
     await loadScript('./mobile-nav.js?v=1');
