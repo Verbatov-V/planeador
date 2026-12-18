@@ -296,15 +296,12 @@
     });
   });
 
-  const originalRenderAll = renderAll;
-  renderAll = function(...args) {
-    const result = originalRenderAll.apply(this,args);
+  window.AppCore.register('afterRender', 20, () => {
     ensureSavedFilters();
     refreshSavedFilters();
     updateOverdueButton();
     if (overdueOnly) renderActivitiesList();
-    return result;
-  };
+  });
 
   // ---------- Backup validation and recovery ----------
   const backupButton = document.getElementById('export');
