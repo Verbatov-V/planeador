@@ -1,0 +1,33 @@
+name: Validate application source
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Source and bundle checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Validate source modules and AppCore
+        run: node scripts/check-app.mjs
+
+      - name: Rebuild the published application bundle
+        run: node scripts/build-app.mjs
+
+      - name: Ensure the committed bundle is reproducible
+        run: git diff --exit-code -- app.gz.b64
