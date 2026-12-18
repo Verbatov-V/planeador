@@ -83,4 +83,4 @@ console.log([
   `- ${rootScripts.length} módulos JavaScript de raíz comprobados.`,
   '- Plantilla HTML y marcadores de ensamblado correctos.',
   '- AppCore: prioridades, aislamiento de errores, decoradores y fail-closed.'
-].join('\\n'));
+].join('\n'));
