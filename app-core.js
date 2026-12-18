@@ -42,6 +42,8 @@
         if (typeof toast === 'function') {
           try { toast('Una función auxiliar falló (' + slot + '). Revisa la consola.'); } catch (_) {}
         }
+        // La validación previa al guardado es fail-closed: no persistas datos que no superaron sus reglas.
+        if (slot === 'beforePersist') throw error;
         results.push(undefined);
       }
     }
