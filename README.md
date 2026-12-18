@@ -12,6 +12,14 @@ Aplicación web personal para organizar actividades, compromisos y proyectos.
 - `startup-alerts.js`, `dashboard-redesign.js`, `activity-location.js`, `task-tools.js`, `subtasks.js`, `workflow-stage2.js`, `recurrence-reminders.js`, `productivity.js`, `completion-check.js` y `mobile-nav.js`: funcionalidades complementarias.
 - `mobile.css`: estilos adaptables.
 
+## Fuente editable y artefacto de publicación
+
+- La fuente legible del documento principal está en `src/app.html`.
+- `app.gz.b64` es un artefacto generado; no editarlo manualmente.
+- Para reconstruirlo desde la raíz del repositorio, ejecutar `node scripts/build-app.mjs` (Node.js, sin dependencias externas).
+- El script valida la integridad del GZIP y que el contenido reconstruido coincida con la fuente antes de escribir el artefacto.
+- La extracción inicial conserva el documento original; no cambia el cargador, los módulos ni la conexión con Supabase.
+
 ## Persistencia y sincronización
 
 Los datos de trabajo no se guardan en el repositorio de GitHub.
