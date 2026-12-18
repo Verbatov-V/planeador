@@ -53,6 +53,42 @@
   }
   installEditorFields();
 
+  let pendingEditorSettings = null;
+  if (typeof persist === 'function') {
+    const originalPersistWithEditor = persist;
+    persist = function(...args) {
+      if (pendingEditorSettings) {
+        const pending = pendingEditorSettings;
+        pendingEditorSettings = null;
+        const target = pending.editingId
+          ? db.tasks.find(task => String(task.id) === pending.editingId)
+          : db.tasks.find(task => !pending.beforeIds.has(String(task.id)));
+        if (target) {
+          if (pending.eventTime) target.eventTime = pending.eventTime;
+          else delete target.eventTime;
+          if (pending.lead > 0) {
+            target.reminderLeadMinutes = pending.lead;
+            const eventAt = new Date(target.due + 'T' + pending.eventTime + ':00');
+            target.reminderAt = new Date(eventAt.getTime() - pending.lead * 60000).toISOString();
+            delete target.reminderSentAt;
+            if ('Notification' in window && window.Notification.permission === 'default') {
+              try { window.Notification.requestPermission(); } catch (_) {}
+            }
+          } else {
+            delete target.reminderLeadMinutes;
+            delete target.reminderAt;
+            delete target.reminderSentAt;
+          }
+          if (target.recurrenceFrequency) {
+            target.recurrenceSeriesId = target.recurrenceSeriesId || target.id;
+            target.recurrenceAnchorDay = target.recurrenceAnchorDay || Number(String(target.due || '').slice(-2));
+          }
+        }
+      }
+      return originalPersistWithEditor.apply(this, args);
+    };
+  }
+
   const activityForm = document.getElementById('activityForm');
   if (activityForm && typeof activityForm.onsubmit === 'function' && !activityForm.dataset.reminderSubmitWrapped) {
     const originalSubmit = activityForm.onsubmit;
@@ -69,42 +105,18 @@
         else timeInput && timeInput.focus();
         return false;
       }
-
-      const beforeIds = new Set(db.tasks.map(task => String(task.id)));
-      const editingId = this.dataset.reminderEditingId || '';
+      pendingEditorSettings = {
+        beforeIds:new Set(db.tasks.map(task => String(task.id))),
+        editingId:this.dataset.reminderEditingId || '',
+        eventTime,
+        lead
+      };
       const result = originalSubmit.call(this, event);
-      if (!event.defaultPrevented) return result;
-      const savedTask = editingId
-        ? db.tasks.find(task => String(task.id) === editingId)
-        : db.tasks.find(task => !beforeIds.has(String(task.id)));
-      if (!savedTask) return result;
-
-      if (eventTime) savedTask.eventTime = eventTime;
-      else delete savedTask.eventTime;
-      if (lead > 0) {
-        savedTask.reminderLeadMinutes = lead;
-        const eventAt = new Date(savedTask.due + 'T' + eventTime + ':00');
-        savedTask.reminderAt = new Date(eventAt.getTime() - lead * 60000).toISOString();
-        delete savedTask.reminderSentAt;
-        if ('Notification' in window && window.Notification.permission === 'default') {
-          try { window.Notification.requestPermission(); } catch (_) {}
-        }
-      } else {
-        delete savedTask.reminderLeadMinutes;
-        delete savedTask.reminderAt;
-        delete savedTask.reminderSentAt;
-      }
-      if (savedTask.recurrenceFrequency) {
-        savedTask.recurrenceSeriesId = savedTask.recurrenceSeriesId || savedTask.id;
-        savedTask.recurrenceAnchorDay = savedTask.recurrenceAnchorDay || Number(String(savedTask.due || '').slice(-2));
-      }
-      if (typeof persist === 'function') persist();
-      if (typeof renderAll === 'function') renderAll();
+      pendingEditorSettings = null;
       return result;
     };
     activityForm.dataset.reminderSubmitWrapped = '1';
   }
-
   const style = document.createElement('style');
   style.textContent = `
     .workflow-reminder{display:none!important}
