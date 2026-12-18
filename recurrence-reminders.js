@@ -43,20 +43,11 @@
     if (form) form.dataset.reminderEditingId = task && task.id != null ? String(task.id) : '';
   }
 
-  if (typeof openTask === 'function') {
-    const originalOpenTask = openTask;
-    openTask = function(task = null, type = null) {
-      const result = originalOpenTask.apply(this, arguments);
-      fillEditorFields(task);
-      return result;
-    };
-  }
+  window.AppCore.register('afterOpenTask', 10, task => fillEditorFields(task));
   installEditorFields();
 
   let pendingEditorSettings = null;
-  if (typeof persist === 'function') {
-    const originalPersistWithEditor = persist;
-    persist = function(...args) {
+  window.AppCore.register('beforePersist', 20, () => {
       if (pendingEditorSettings) {
         const pending = pendingEditorSettings;
         pendingEditorSettings = null;
@@ -85,9 +76,7 @@
           }
         }
       }
-      return originalPersistWithEditor.apply(this, args);
-    };
-  }
+  });
 
   const activityForm = document.getElementById('activityForm');
   if (activityForm && typeof activityForm.onsubmit === 'function' && !activityForm.dataset.reminderSubmitWrapped) {
