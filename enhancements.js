@@ -23,8 +23,9 @@
     await loadScript('./startup-alerts.js?v=5');
     await loadScript('./mobile-nav.js?v=1');
     await loadScript('./subtasks.js?v=3');
-    await loadScript('./task-tools.js?v=5');
+    await loadScript('./task-tools.js?v=6');
     await loadScript('./productivity.js?v=2');
+    await loadScript('./workflow-stage2.js?v=1');
   } catch(e) {
     console.error('No fue posible cargar las mejoras del organizador',e);
   }
