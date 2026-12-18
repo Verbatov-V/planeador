@@ -123,6 +123,8 @@
     .workflow-card-tools{grid-template-columns:1fr}
     .reminder-editor-note{font-size:10px;color:var(--muted);margin-top:-2px}
     #fEventTime,#fReminderLead{width:100%;box-sizing:border-box}
+    .field-help{display:block;font-size:10px;color:var(--muted);margin-top:4px}
+    .calendar-event-time{display:block;font-size:8px;line-height:1.2;opacity:.8}
   `;
   document.head.appendChild(style);
 
