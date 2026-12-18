@@ -26,6 +26,9 @@ jobs:
       - name: Validate source modules and AppCore
         run: node scripts/check-app.mjs
 
+      - name: Run functional regression tests
+        run: node scripts/test-functional.mjs
+
       - name: Rebuild the published application bundle
         run: node scripts/build-app.mjs
 
