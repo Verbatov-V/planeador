@@ -1,14 +1,17 @@
-# Fuente de la aplicación
+# Fuente editable
 
-Este directorio contiene la fuente legible del documento principal que se publica mediante `app.gz.b64`.
+El documento de publicación se mantiene separado en archivos legibles:
 
-- `app.html`: documento HTML completo extraído del paquete vigente.
-- El paquete comprimido de la raíz es un artefacto generado; no debe editarse manualmente.
+- `index.html`: estructura HTML; incluye marcadores para los bloques embebidos.
+- `styles.css`: estilos originales del documento.
+- `app.js`: JavaScript principal original de la aplicación.
 
-Para reconstruirlo desde la raíz del repositorio:
+Para regenerar el artefacto que consume GitHub Pages, desde la raíz del repositorio ejecutar:
 
 ```bash
 node scripts/build-app.mjs
 ```
 
-La generación no accede a Supabase ni modifica datos de usuario. Solo reconstruye el archivo de publicación a partir de esta fuente.
+Se requiere Node.js 18 o superior. El script no necesita dependencias externas. Ensambla los bloques en sus posiciones originales, genera GZIP determinista y valida el resultado con `gunzipSync` antes de escribir `app.gz.b64`.
+
+Los archivos fuente son el lugar para hacer cambios; `app.gz.b64` es un artefacto generado. El despliegue sigue usando el mismo cargador y la misma ruta, por lo que esta separación no modifica la autenticación ni la persistencia de Supabase.
