@@ -1,8 +1,7 @@
 #!/usr/bin/env node
 /**
- * Build app.gz.b64 from src/app.html.
- * Uses deterministic GZIP with DEFLATE stored blocks, matching the
- * repository's current packaging format and requiring no dependencies.
+ * Rebuild the published app bundle from readable source files.
+ * No dependencies are required; run with Node.js 18 or newer.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -10,7 +9,20 @@ import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const input = readFileSync(join(root, 'src', 'app.html'));
+const read = (name) => readFileSync(join(root, 'src', name), 'utf8');
+const template = read('index.html');
+const styles = read('styles.css');
+const appScript = read('app.js');
+
+function replaceMarker(source, marker, replacement) {
+  const count = source.split(marker).length - 1;
+  if (count !== 1) throw new Error(`Se esperaba un marcador ${marker}; encontrados: ${count}.`);
+  return source.replace(marker, replacement);
+}
+
+let html = replaceMarker(template, '<!-- INLINE_STYLES -->', `<style>${styles}</style>`);
+html = replaceMarker(html, '<!-- INLINE_APP_SCRIPT -->', `<script>${appScript}</script>`);
+const input = Buffer.from(html, 'utf8');
 
 function crc32(buffer) {
   let crc = 0xffffffff;
@@ -46,4 +58,4 @@ function buildGzip(buffer) {
 const gzip = buildGzip(input);
 if (!gunzipSync(gzip).equals(input)) throw new Error('La validación GZIP falló.');
 writeFileSync(join(root, 'app.gz.b64'), gzip.toString('base64') + '\n', 'utf8');
-console.log(`Generado app.gz.b64 desde src/app.html (${input.length} bytes).`);
+console.log(`Generado app.gz.b64 desde src/ (${input.length} bytes).`);
