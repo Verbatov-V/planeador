@@ -180,8 +180,9 @@ function testRecurrence() {
   assert.equal(next.subtasks[0].done, false, 'Las subactividades deben reiniciarse.');
   assert.equal(next.subtasksAutoCompleted, undefined);
   assert.equal(next.reminderSentAt, undefined);
-  assert.equal(new Date(next.reminderAt).toISOString(), '2026-02-28T08:00:00.000Z',
-    'El recordatorio debe recalcularse para la nueva fecha.');
+  const expectedReminderMs = new Date(next.due + 'T' + next.eventTime + ':00').getTime() - 60 * 60000;
+  assert.equal(new Date(next.reminderAt).getTime(), expectedReminderMs,
+    'El recordatorio debe recalcularse una hora antes en la zona horaria local.');
   harness.context.persist();
   assert.equal(harness.state.db.tasks.length, 2, 'Un guardado posterior no debe duplicar la ocurrencia.');
 }
