@@ -212,7 +212,10 @@
     const originalAdvanceTask = advanceTask;
     advanceTask = function(taskId) {
       const task = byId(taskId);
-      if (task && blockersOf(task).length) {
+      const order = ['radar','pending','progress','done'];
+      const currentIndex = task ? order.indexOf(task.status) : -1;
+      const nextStatus = currentIndex >= 0 ? order[(currentIndex + 1) % order.length] : null;
+      if (task && nextStatus === 'done' && blockersOf(task).length) {
         if (typeof toast === 'function') toast('No puedes completar esta actividad: primero resuelve sus dependencias.');
         return;
       }
