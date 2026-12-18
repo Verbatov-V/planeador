@@ -82,9 +82,41 @@ function render() {
   const high=items.filter(x=>x.reasons.includes('Prioridad alta')).length;
   panel.innerHTML='<div class="lha-head"><div><span class="lha-kicker">SEGUIMIENTO EN TIEMPO REAL</span><h3>Alertas y próximos compromisos</h3><p>Se actualiza automáticamente con tus actividades.</p></div><span class="lha-live"><i></i> Actualizado</span></div>'+
   '<div class="lha-stats"><div><b>'+imminent+'</b><span>Próximas 24 h</span></div><div><b>'+high+'</b><span>Prioridad alta</span></div></div>'+
-  (items.length?'<div class="lha-list">'+items.map(x=>'<article class="lha-item"><div class="lha-item-copy"><strong>'+escapeHtml(title(x.t))+'</strong><small>'+(x.date?escapeHtml(fmt(x.date)):'Sin fecha')+' · '+escapeHtml(one(x.t,['area','project','proyecto'])||'Sin área')+'</small><span>'+x.reasons.map(r=>'<i class="'+(r==='Prioridad alta'?'high':'soon')+'">'+r+'</i>').join('')+'</span></div></article>').join('')+'</div>':'<div class="lha-empty">No tienes compromisos en las próximas 24 horas ni actividades de prioridad alta pendientes.</div>');
+  (items.length?'<div class="lha-list">'+items.map(x=>{
+    const allTasks=tasks();
+    const isBlocked=Array.isArray(x.t.dependsOn)&&x.t.dependsOn.some(id=>{
+      const dep=allTasks.find(item=>String(item.id)===String(id));
+      return dep&&!done(dep);
+    });
+    const taskId=escapeHtml(x.t.id);
+    return '<article class="lha-item"><div class="lha-item-copy"><strong>'+escapeHtml(title(x.t))+'</strong><small>'+(x.date?escapeHtml(fmt(x.date)):'Sin fecha')+' · '+escapeHtml(one(x.t,['area','project','proyecto'])||'Sin área')+'</small><span>'+x.reasons.map(r=>'<i class="'+(r==='Prioridad alta'?'high':'soon')+'">'+escapeHtml(r)+'</i>').join('')+'</span></div><button type="button" class="lha-complete" data-lha-complete="'+taskId+'" '+(isBlocked?'disabled title="Primero completa las actividades de las que depende"':'title="Marcar como completada"')+'><span aria-hidden="true">✓</span><span>Completar</span></button></article>';
+  }).join('')+'</div>':'<div class="lha-empty">No tienes compromisos en las próximas 24 horas ni actividades de prioridad alta pendientes.</div>');
 }
+const actionStyle=document.createElement('style');
+actionStyle.textContent=`
+.lha-item{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.lha-item-copy{flex:1;min-width:0}
+.lha-complete{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid #3b826c;border-radius:8px;padding:8px 10px;background:#183d37;color:#a9e8d1;font:inherit;font-size:10px;font-weight:750;cursor:pointer;white-space:nowrap;transition:background .15s,border-color .15s}
+.lha-complete:hover:not(:disabled){background:#205044;border-color:#5ec69a}
+.lha-complete:disabled{opacity:.45;cursor:not-allowed}
+@media(max-width:600px){.lha-item{align-items:flex-start;flex-wrap:wrap}.lha-complete{margin-left:auto;padding:7px 9px}}
+`;
+document.head.appendChild(actionStyle);
 function escapeHtml(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+document.addEventListener('click',event=>{
+  const button=event.target.closest('button[data-lha-complete]');
+  if(!button)return;
+  event.preventDefault();
+  event.stopPropagation();
+  if(button.disabled)return;
+  const id=button.dataset.lhaComplete;
+  if(typeof window.toggleTaskComplete!=='function'){
+    if(typeof window.toast==='function')window.toast('No fue posible completar esta actividad desde las alertas.');
+    return;
+  }
+  window.toggleTaskComplete(id);
+  setTimeout(schedule,100);
+});
 let queued=false;
 function schedule(){if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;render();});}
 const observer=new MutationObserver(schedule);
