@@ -280,7 +280,7 @@
           const marker = task.recurrenceFrequency ? '↻ ' : '';
           const time = task.eventTime ? ' · ' + escapeHtml(task.eventTime) : '';
           return '<div class="event" title="' + escapeHtml(task.title) + time +
-            '" style="background:' + color + '18;color:' + color + '"' +
+            '" style="background:' + color + '30;color:' + color + ';border:1px solid ' + color + '80"' +
             ' onclick="editTask(\'' + escapeHtml(task.id) + '\')">' +
             marker + escapeHtml(task.title) + (task.eventTime ? '<small class="calendar-event-time">' +
               escapeHtml(task.eventTime) + '</small>' : '') + '</div>';
