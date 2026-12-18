@@ -105,7 +105,7 @@
         ? 'Programado para ' + escHtml(new Date(reminderValue).toLocaleString('es-CO',{dateStyle:'medium',timeStyle:'short'})) +
           (task.reminderSentAt ? ' · Ya notificado' : '')
         : 'Elige cuándo quieres recibir una notificación.') +
-      '</small></div>';
+      '</small><small class="workflow-muted">Los avisos se ejecutan mientras el organizador permanezca abierto.</small></div>';
 
     return html.replace(/<\/article>\s*$/, '<div class="workflow-card-tools">' + dependencies + reminder + '</div></article>');
   };
