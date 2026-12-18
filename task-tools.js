@@ -47,9 +47,7 @@
       ).join('');
   }
 
-  const originalTaskCard = taskCard;
-  taskCard = function(task) {
-    let html = originalTaskCard(task);
+  window.AppCore.register('taskCard', 30, function(task, html) {
     const selected = task.recurrenceFrequency || '';
     const label = frequencies[selected];
     const recurrence = '<div class="task-recurrence">' +
@@ -80,7 +78,7 @@
 
     const utilityPanel = '<div class="task-extra-tools">' + recurrence + templateTools + '</div>';
     return html.replace(/<\/article>\s*$/, utilityPanel + '</article>');
-  };
+  });
 
   function findTask(taskId) {
     return db.tasks.find(task => String(task.id) === String(taskId));
@@ -289,19 +287,18 @@
   }
 
   const knownStatuses = new Map(db.tasks.map(task => [String(task.id), task.status]));
-  const originalRenderAll = renderAll;
-  renderAll = function(...args) {
+  window.AppCore.register('beforeRender', 10, () => {
     ensureBuiltInTemplates();
     const meetingSeedResult = ensureIddeaMeeting();
-    const result = originalRenderAll.apply(this, args);
-    db.tasks.forEach(task => knownStatuses.set(String(task.id), task.status));
     if (meetingSeedResult) setTimeout(() => {
       if (typeof persist === 'function') persist();
       if (meetingSeedResult === 'created' && typeof toast === 'function')
         toast('Se agregó la actividad Reunión con IDDEA');
     }, 0);
-    return result;
-  };
+  });
+  window.AppCore.register('afterRender', 10, () => {
+    db.tasks.forEach(task => knownStatuses.set(String(task.id), task.status));
+  });
 
   function createNextOccurrence(task, frequency) {
     const nextDue = shiftDate(task.due, frequency, task.recurrenceAnchorDay);
@@ -338,8 +335,7 @@
     return next;
   }
 
-  const originalPersist = persist;
-  persist = function(...args) {
+  window.AppCore.register('beforePersist', 40, () => {
     const generated = [];
     for (const task of [...db.tasks]) {
       const key = String(task.id);
@@ -361,12 +357,10 @@
       }
       knownStatuses.set(key, task.status);
     }
-    const result = originalPersist.apply(this, args);
     if (generated.length && typeof toast === 'function') {
       toast('Siguiente actividad programada: ' + generated[0].due);
     }
-    return result;
-  };
+  });
 
   const style = document.createElement('style');
   style.textContent = `

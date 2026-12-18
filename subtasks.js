@@ -72,9 +72,7 @@
     persist();
   }
 
-  const originalTaskCard = taskCard;
-  taskCard = function(task) {
-    const html = originalTaskCard(task);
+  window.AppCore.register('taskCard', 20, function(task, html) {
     const items = Array.isArray(task.subtasks) ? task.subtasks : [];
     const completed = items.filter(item => item.done).length;
     const total = items.length;
@@ -111,7 +109,7 @@
       '</div>' +
     '</div>';
     return html.replace(/<\/article>\s*$/, panel + '</article>');
-  };
+  });
 
   document.addEventListener('click', event => {
     const button = event.target.closest('[data-subtask-action]');

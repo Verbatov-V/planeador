@@ -50,9 +50,7 @@
   };
 
   // ---------- Activity dependencies ----------
-  const originalTaskCard = taskCard;
-  taskCard = function(task) {
-    let html = originalTaskCard(task);
+  window.AppCore.register('taskCard', 40, function(task, html) {
     const deps = dependenciesOf(task).map(id => byId(id)).filter(Boolean);
     const missing = dependenciesOf(task).filter(id => !byId(id));
     const blockers = blockersOf(task);
@@ -108,7 +106,7 @@
       '</small><small class="workflow-muted">Los avisos se ejecutan mientras el organizador permanezca abierto.</small></div>';
 
     return html.replace(/<\/article>\s*$/, '<div class="workflow-card-tools">' + dependencies + reminder + '</div></article>');
-  };
+  });
 
   function persistWithLog(task, message) {
     if (typeof log === 'function') log(task,message);
@@ -236,8 +234,7 @@
 
   // This guard also covers completion triggered when all subtasks are checked.
   const previousStatuses = new Map(db.tasks.map(task=>[String(task.id),task.status]));
-  const originalPersist = persist;
-  persist = function(...args) {
+  window.AppCore.register('beforePersist', 30, () => {
     db.tasks.forEach(task => {
       const key = String(task.id);
       const previous = previousStatuses.get(key);
@@ -247,14 +244,10 @@
       }
       previousStatuses.set(key,task.status);
     });
-    return originalPersist.apply(this,args);
-  };
-  const originalRenderAll = renderAll;
-  renderAll = function(...args) {
-    const result = originalRenderAll.apply(this,args);
+  });
+  window.AppCore.register('afterRender', 30, () => {
     db.tasks.forEach(task => previousStatuses.set(String(task.id),task.status));
-    return result;
-  };
+  });
 
   // ---------- Gantt-style timeline ----------
   let timelineOffset = 0;

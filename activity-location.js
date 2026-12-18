@@ -88,19 +88,11 @@
     if (form) form.dataset.locationEditingId = task && task.id != null ? String(task.id) : '';
   }
 
-  if (typeof openTask === 'function') {
-    const originalOpenTask = openTask;
-    openTask = function(task = null, type = null) {
-      const result = originalOpenTask.apply(this, arguments);
-      fillFields(task);
-      return result;
-    };
-  }
+  window.AppCore.register('afterOpenTask', 20, task => fillFields(task));
   installFields();
 
   let pendingLocationSettings = null;
-  const originalPersist = persist;
-  persist = function(...args) {
+  window.AppCore.register('beforePersist', 10, () => {
     if (pendingLocationSettings) {
       const pending = pendingLocationSettings;
       pendingLocationSettings = null;
@@ -114,8 +106,7 @@
         target.isVirtual = pending.isVirtual;
       }
     }
-    return originalPersist.apply(this, args);
-  };
+  });
 
   const form = document.getElementById('activityForm');
   if (form && typeof form.onsubmit === 'function' && !form.dataset.locationSubmitWrapped) {
@@ -152,16 +143,14 @@
     form.dataset.locationSubmitWrapped = '1';
   }
 
-  const originalTaskCard = taskCard;
-  taskCard = function(task) {
-    let html = originalTaskCard(task);
+  window.AppCore.register('taskCard', 50, function(task, html) {
     const place = task.otherLocation || task.municipality || '';
     const tags = [];
     if (place) tags.push('<span class="activity-place-meta">⌖ ' + escapeHtml(place) + '</span>');
     if (task.isVirtual) tags.push('<span class="activity-virtual-meta">▣ Virtual</span>');
     if (!tags.length) return html;
     return html.replace(/(<div class="meta">[\s\S]*?)(<\/div>)/, '$1' + tags.join('') + '$2');
-  };
+  });
 
   const style = document.createElement('style');
   style.textContent = [

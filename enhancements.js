@@ -18,17 +18,20 @@
       document.body.appendChild(script);
     });
 
-    // Orden secuencial: ambos módulos pueden envolver taskCard, por eso deben cargarse uno después del otro.
-    await loadScript('./completion-check.js?v=5');
+    // Core shared hooks are loaded before feature modules register extensions.
+    await loadScript('./app-core.js?v=2');
+
+    // Orden secuencial: los módulos registran extensiones en AppCore.
+    await loadScript('./completion-check.js?v=6');
     await loadScript('./startup-alerts.js?v=10');
     await loadScript('./mobile-nav.js?v=1');
-    await loadScript('./subtasks.js?v=3');
-    await loadScript('./task-tools.js?v=7');
-    await loadScript('./productivity.js?v=2');
-    await loadScript('./workflow-stage2.js?v=2');
-    await loadScript('./recurrence-reminders.js?v=3');
+    await loadScript('./subtasks.js?v=4');
+    await loadScript('./task-tools.js?v=8');
+    await loadScript('./productivity.js?v=3');
+    await loadScript('./workflow-stage2.js?v=3');
+    await loadScript('./recurrence-reminders.js?v=4');
     await loadScript('./dashboard-redesign.js?v=4');
-    await loadScript('./activity-location.js?v=2');
+    await loadScript('./activity-location.js?v=3');
   } catch(e) {
     console.error('No fue posible cargar las mejoras del organizador',e);
   }
