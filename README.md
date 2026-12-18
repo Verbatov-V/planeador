@@ -35,6 +35,18 @@ Orden actual:
 
 Editar los fragmentos fuente y ejecutar `node scripts/build-app.mjs` para regenerar el paquete. No cargar estos fragmentos individualmente desde el navegador.
 
+## Validación automática
+
+Antes de integrar cambios, se pueden ejecutar las comprobaciones locales:
+
+```bash
+node scripts/check-app.mjs
+node scripts/build-app.mjs
+git diff --exit-code -- app.gz.b64
+```
+
+`check-app.mjs` valida la sintaxis de los módulos fuente, el ensamblado del JavaScript principal y los contratos esenciales de `AppCore` (prioridad, aislamiento de errores y bloqueo ante fallos de `beforePersist`). GitHub Actions ejecuta estas mismas comprobaciones en cada pull request y en cada actualización de `main`, y verifica que el paquete publicado pueda reproducirse sin diferencias.
+
 ## Persistencia y sincronización
 
 Los datos de trabajo no se guardan en el repositorio de GitHub.
