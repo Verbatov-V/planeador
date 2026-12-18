@@ -317,6 +317,8 @@
     delete next.subtasksAutoInProgress;
     delete next.subtasksPreviousStatus;
     delete next.subtaskTemplate;
+    delete next.reminderAt;
+    delete next.reminderSentAt;
     return next;
   }
 
