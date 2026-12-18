@@ -29,9 +29,7 @@
     }
   });
 
-  const originalTaskCard = taskCard;
-  taskCard = function(task) {
-    const html = originalTaskCard(task);
+  window.AppCore.register('taskCard', 10, function(task, html) {
     const done = task.status === 'done';
     const control = '<button type="button" class="iconbtn task-complete-toggle ' + (done ? 'is-done' : '') +
       '" title="' + (done ? 'Reabrir actividad' : 'Marcar como completada') +
@@ -40,6 +38,6 @@
       String(task.id).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;') +
       '">' + (done ? '✓' : '○') + '</button>';
     return html.replace('<div class="task-actions">', '<div class="task-actions">' + control);
-  };
+  });
   if (typeof renderAll === 'function') renderAll();
 })();
