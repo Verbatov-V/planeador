@@ -1,24 +1,38 @@
 # Centro de gestión personal
 
-Aplicación web estática para organizar actividades, compromisos y proyectos.
+Aplicación web personal para organizar actividades, compromisos y proyectos.
 
-## Archivos
+## Arquitectura
 
-- `index.html`: punto de entrada del sitio.
-- `app.gz.b64`: paquete comprimido de la aplicación. El punto de entrada lo descomprime en el navegador.
+- `index.html`: punto de entrada. Descarga y descomprime el paquete principal.
+- `app.gz.b64`: paquete comprimido de la aplicación principal.
+- `enhancements.js`: cargador secuencial de módulos auxiliares.
+- `enhancements-data.gz.b64`: catálogo y lógica auxiliar compartida.
+- `startup-alerts.js`, `dashboard-redesign.js`, `activity-location.js`, `task-tools.js`, `subtasks.js`, `workflow-stage2.js`, `recurrence-reminders.js`, `productivity.js`, `completion-check.js` y `mobile-nav.js`: funcionalidades complementarias.
+- `mobile.css`: estilos adaptables.
 
-## Publicación con GitHub Pages
+## Persistencia y sincronización
 
-El repositorio se mantiene privado. Para publicar con GitHub Pages desde un repositorio privado se requiere un plan GitHub Pro, Team o Enterprise. En GitHub Free, Pages requiere un repositorio público. Los sitios de Pages son accesibles en internet aunque el repositorio de origen sea privado.
+Los datos de trabajo no se guardan en el repositorio de GitHub.
 
-Cuando se autorice la publicación:
-1. Abrir **Settings → Pages**.
-2. En **Build and deployment**, elegir **Deploy from a branch**.
-3. Seleccionar la rama **main** y la carpeta **/(root)**.
-4. Guardar y esperar a que finalice la publicación.
+- Supabase almacena el espacio de trabajo del usuario en `public.user_workspace`, en la columna JSONB `data`.
+- El navegador mantiene una copia local en `localStorage` para la continuidad del trabajo.
+- GitHub almacena únicamente el código y los archivos necesarios para publicar la aplicación.
 
-## Persistencia de datos
+La sincronización se realiza con la sesión autenticada y las políticas RLS de Supabase. El indicador de cuenta permite comprobar el estado de sincronización.
 
-Esta versión conserva sus actividades en `localStorage` del navegador. Los datos no se sincronizan entre dispositivos ni se guardan en GitHub. Para sincronización multidispositivo real hace falta conectar un servicio de base de datos y autenticación, por ejemplo Supabase.
+## Respaldo y recuperación
 
-No se deben almacenar contraseñas, datos personales sensibles ni información confidencial en el repositorio o en el sitio público.
+La aplicación incluye exportación e importación de respaldos JSON. Antes de cambios estructurales se debe descargar un respaldo y conservar una referencia del código anterior.
+
+## Publicación
+
+El sitio se publica desde la rama `main` mediante GitHub Pages. El archivo `index.html` carga el paquete principal y después ejecuta los módulos auxiliares en el orden definido en `enhancements.js`.
+
+## Reglas de mantenimiento
+
+1. No guardar datos personales de trabajo en el repositorio.
+2. No modificar el esquema ni las políticas de Supabase sin una migración revisada.
+3. Mantener el guardado de datos independiente del renderizado de vistas.
+4. Probar recurrencias, dependencias, recordatorios, respaldos y sincronización después de cambios transversales.
+5. Actualizar este documento cuando cambie la estructura o el procedimiento de publicación.
