@@ -71,5 +71,5 @@ function buildGzip(buffer) {
 
 const gzip = buildGzip(input);
 if (!gunzipSync(gzip).equals(input)) throw new Error('La validación GZIP falló.');
-writeFileSync(join(root, 'app.gz.b64'), gzip.toString('base64') + '\\n', 'utf8');
+writeFileSync(join(root, 'app.gz.b64'), gzip.toString('base64') + String.fromCharCode(10), 'utf8');
 console.log(`Generado app.gz.b64 desde ${moduleFiles.length} módulos fuente (${input.length} bytes).`);
