@@ -20,7 +20,7 @@
 
     // Orden secuencial: ambos módulos pueden envolver taskCard, por eso deben cargarse uno después del otro.
     await loadScript('./completion-check.js?v=5');
-    await loadScript('./startup-alerts.js?v=5');
+    await loadScript('./startup-alerts.js?v=6');
     await loadScript('./mobile-nav.js?v=1');
     await loadScript('./subtasks.js?v=3');
     await loadScript('./task-tools.js?v=7');
