@@ -32,7 +32,7 @@ Los módulos no deben reemplazar las funciones compartidas (`persist`, `renderAl
 - `afterOpenTask`: extensión del formulario una vez cargado el registro.
 - `taskCard`: decoradores que reciben el HTML base y devuelven la tarjeta extendida.
 
-El orden se determina por prioridad ascendente. El cargador debe ejecutar `app-core.js` antes de los módulos que registran extensiones. Los errores de una extensión se aíslan y se registran en consola.
+El orden se determina por prioridad ascendente. El cargador debe ejecutar `app-core.js` antes de los módulos que registran extensiones. Los errores de presentación se aíslan para que no detengan otras vistas; si falla una validación `beforePersist`, el guardado se cancela y el error se registra para evitar persistir un estado inválido.
 
 ## Respaldo y recuperación
 
