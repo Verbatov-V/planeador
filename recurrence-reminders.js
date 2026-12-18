@@ -166,6 +166,59 @@
     return items;
   }
 
+  function checkProjectedRecurrenceReminders() {
+    const now = Date.now();
+    const latestBySeries = new Map();
+    db.tasks.forEach(task => {
+      if (!task.due || !task.recurrenceFrequency || !(Number(task.reminderLeadMinutes) > 0) || !task.eventTime) return;
+      const key = seriesKey(task);
+      const previous = latestBySeries.get(key);
+      if (!previous || String(task.due) > String(previous.due)) latestBySeries.set(key, task);
+    });
+    let changed = false;
+    latestBySeries.forEach((base, key) => {
+      const nextDate = shiftDateKey(base.due, base.recurrenceFrequency,
+        base.recurrenceAnchorDay || Number(String(base.due).slice(-2)));
+      if (!nextDate) return;
+      const materialized = db.tasks.some(task => seriesKey(task) === key && String(task.due) === nextDate);
+      if (materialized) return; // The ordinary reminder monitor handles saved occurrences.
+      const eventAt = new Date(nextDate + 'T' + base.eventTime + ':00');
+      const eventTimeMs = eventAt.getTime();
+      if (!Number.isFinite(eventTimeMs) || eventTimeMs <= now) return;
+      const triggerAt = eventTimeMs - Number(base.reminderLeadMinutes) * 60000;
+      if (triggerAt > now) return;
+      if (!Array.isArray(base.reminderSentOccurrences)) base.reminderSentOccurrences = [];
+      if (base.reminderSentOccurrences.includes(nextDate)) return;
+
+      base.reminderSentOccurrences.push(nextDate);
+      const dateLabel = eventAt.toLocaleString('es-CO', {dateStyle:'medium', timeStyle:'short'});
+      const body = 'Próxima repetición: ' + dateLabel + '.';
+      if ('Notification' in window && window.Notification.permission === 'granted') {
+        try {
+          const notification = new window.Notification(base.title || 'Recordatorio de actividad', {
+            body, tag:'task-' + base.id + '-' + nextDate
+          });
+          notification.onclick = () => {
+            window.focus();
+            if (typeof editTask === 'function') editTask(base.id);
+          };
+        } catch (_) {
+          if (typeof toast === 'function') toast('Recordatorio: ' + (base.title || 'Actividad') + ' · ' + dateLabel);
+        }
+      } else if (typeof toast === 'function') {
+        toast('Recordatorio: ' + (base.title || 'Actividad') + ' · ' + dateLabel);
+      }
+      changed = true;
+    });
+    if (changed && typeof persist === 'function') persist();
+  }
+
+  const recurrenceReminderTimer = setInterval(checkProjectedRecurrenceReminders, 15000);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) checkProjectedRecurrenceReminders();
+  });
+  window.addEventListener('focus', checkProjectedRecurrenceReminders);
+
   function renderCalendarWithRecurrence() {
     if (typeof calDate === 'undefined') return;
     const month = calDate.getMonth();
