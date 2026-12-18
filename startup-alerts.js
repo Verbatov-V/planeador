@@ -89,7 +89,7 @@ function render() {
       return dep&&!done(dep);
     });
     const taskId=escapeHtml(x.t.id);
-    return '<article class="lha-item"><div class="lha-item-copy"><strong>'+escapeHtml(title(x.t))+'</strong><small>'+(x.date?escapeHtml(fmt(x.date)):'Sin fecha')+' · '+escapeHtml(one(x.t,['area','project','proyecto'])||'Sin área')+'</small><span>'+x.reasons.map(r=>'<i class="'+(r==='Prioridad alta'?'high':'soon')+'">'+escapeHtml(r)+'</i>').join('')+'</span></div><button type="button" class="lha-complete" data-lha-complete="'+taskId+'" '+(isBlocked?'disabled title="Primero completa las actividades de las que depende"':'title="Marcar como completada"')+'><span aria-hidden="true">✓</span><span>Completar</span></button></article>';
+    return '<article class="lha-item"><div class="lha-item-copy"><strong>'+escapeHtml(title(x.t))+'</strong><small>'+(x.date?escapeHtml(fmt(x.date)):'Sin fecha')+' · '+escapeHtml(one(x.t,['area','project','proyecto'])||'Sin área')+'</small><span>'+x.reasons.map(r=>'<i class="'+(r==='Prioridad alta'?'high':'soon')+'">'+escapeHtml(r)+'</i>').join('')+'</span></div><button type="button" class="lha-complete" data-lha-complete="'+taskId+'" onclick="return window.completeAlertTask(this)" '+(isBlocked?'disabled title="Primero completa las actividades de las que depende"':'title="Marcar como completada"')+'><span aria-hidden="true">✓</span><span>Completar</span></button></article>';
   }).join('')+'</div>':'<div class="lha-empty">No tienes compromisos en las próximas 24 horas ni actividades de prioridad alta pendientes.</div>');
 }
 const actionStyle=document.createElement('style');
@@ -103,68 +103,60 @@ actionStyle.textContent=`
 `;
 document.head.appendChild(actionStyle);
 function escapeHtml(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-document.addEventListener('click',event=>{
-  const button=event.target.closest('button[data-lha-complete]');
-  if(!button)return;
-  event.preventDefault();
-  event.stopPropagation();
-  if(button.disabled)return;
-
-  const id=String(button.dataset.lhaComplete||'');
-  let root=null;
-  try { if(typeof db!=='undefined') root=db; } catch (_) {}
-  if(!root||!Array.isArray(root.tasks)){
-    if(typeof toast==='function')toast('No fue posible acceder a las actividades.');
-    return;
+window.completeAlertTask = function(button) {
+  if (!button || button.disabled) return false;
+  const id = String(button.dataset.lhaComplete || '');
+  let root = null;
+  try { if (typeof db !== 'undefined') root = db; } catch (_) {}
+  if (!root || !Array.isArray(root.tasks)) {
+    if (typeof toast === 'function') toast('No fue posible acceder a las actividades.');
+    return false;
   }
-  const task=root.tasks.find(item=>String(item.id)===id);
-  if(!task){
-    if(typeof toast==='function')toast('No se encontró la actividad. Actualiza las alertas.');
+  const task = root.tasks.find(item => String(item.id) === id);
+  if (!task) {
+    if (typeof toast === 'function') toast('No se encontró la actividad. Actualiza las alertas.');
     schedule();
-    return;
+    return false;
   }
-  if(done(task)){
+  if (done(task)) { schedule(); return false; }
+
+  const blockers = Array.isArray(task.dependsOn) ? task.dependsOn
+    .map(depId => root.tasks.find(item => String(item.id) === String(depId)))
+    .filter(item => item && !done(item)) : [];
+  if (blockers.length) {
+    if (typeof toast === 'function') toast('No puedes completar esta actividad: primero resuelve sus dependencias.');
     schedule();
-    return;
+    return false;
   }
 
-  const blockers=Array.isArray(task.dependsOn)?task.dependsOn
-    .map(depId=>root.tasks.find(item=>String(item.id)===String(depId)))
-    .filter(item=>item&& !done(item)):[];
-  if(blockers.length){
-    if(typeof toast==='function')toast('No puedes completar esta actividad: primero resuelve sus dependencias.');
-    schedule();
-    return;
+  const previous = String(task.status || 'pending');
+  button.disabled = true;
+  const buttonLabel = button.querySelectorAll('span')[1];
+  if (buttonLabel) buttonLabel.textContent = 'Guardando…';
+  task.status = 'done';
+  if (typeof log === 'function') {
+    const previousLabel = (typeof ST !== 'undefined' && ST[previous]) || previous;
+    const nextLabel = (typeof ST !== 'undefined' && ST.done) || 'Completada';
+    log(task, 'Estado: ' + previousLabel + ' → ' + nextLabel);
   }
 
-  const previous=String(task.status||'pending');
-  task.status='done';
-  if(typeof log==='function'){
-    const previousLabel=(typeof ST!=='undefined'&&ST[previous])||previous;
-    const nextLabel=(typeof ST!=='undefined'&&ST.done)||'Completada';
-    log(task,'Estado: '+previousLabel+' → '+nextLabel);
-  }
-  if(typeof persist!=='function'){
-    task.status=previous;
-    if(typeof toast==='function')toast('No fue posible guardar el cambio de estado.');
-    return;
-  }
-
-  try{
+  try {
+    if (typeof persist !== 'function') throw new Error('No está disponible el guardado');
     persist();
-    if(!done(task)){
-      if(typeof toast==='function')toast('La actividad no pudo completarse. Revisa sus dependencias.');
-      schedule();
-      return;
-    }
-    if(typeof toast==='function')toast('Actividad completada');
+    if (!done(task)) throw new Error('El estado fue revertido por una dependencia pendiente');
+    if (typeof toast === 'function') toast('Actividad completada');
     schedule();
-  }catch(error){
-    task.status=previous;
-    if(typeof toast==='function')toast('No fue posible guardar el cambio: '+(error&&error.message?error.message:'error'));
+    return false;
+  } catch (error) {
+    task.status = previous;
+    button.disabled = false;
+    if (buttonLabel) buttonLabel.textContent = 'Completar';
+    if (typeof toast === 'function') toast('No se pudo completar: ' + (error && error.message ? error.message : 'error de guardado'));
     schedule();
+    return false;
   }
-});
+};
+
 let queued=false;
 function schedule(){if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;render();});}
 const observer=new MutationObserver(schedule);
