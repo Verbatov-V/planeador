@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Centro de gestión personal</title>
+<!-- INLINE_STYLES -->
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar">
+ <div class="brand"><div class="mark">M</div><div><b>CENTRO DE GESTIÓN</b><small>Organización personal</small></div></div>
+ <div><div class="nav-label">Mi espacio</div><nav class="nav" id="nav">
+  <button class="active" data-view="dashboard">◫ <span>Dashboard</span></button>
+  <button data-view="activities">▤ <span>Actividades</span><span class="num" id="nActivities">0</span></button>
+  <button data-view="calendar">▦ <span>Calendario</span></button>
+  <button data-view="week">☷ <span>Plan semanal</span></button>
+  <button data-view="projects">▣ <span>Proyectos</span><span class="num" id="nProjects">0</span></button>
+  <button data-view="commitments">◷ <span>Compromisos</span><span class="num" id="nCommitments">0</span></button>
+  <button data-view="reports">▥ <span>Informes</span></button>
+ </nav></div>
+ <div class="side-bottom"><b>Una sola vista de tu trabajo</b>Registra, prioriza y haz seguimiento. Tus datos se sincronizan de forma privada entre tus dispositivos.</div>
+</aside>
+<main>
+<section class="view active" id="view-dashboard">
+ <div class="top"><div><div class="eyebrow" id="today"></div><h1>Tu panorama de trabajo</h1><p>Identifica prioridades, compromisos y próximos vencimientos.</p></div><div class="actions"><button class="btn" id="export">↓ Exportar</button><button class="btn" id="import">↑ Importar</button><button class="btn primary" id="addTop">＋ Nueva actividad</button></div></div>
+ <div class="cards">
+  <div class="stat"><div class="stat-label">Total actividades <span class="stat-icon" style="background:#edf2fa;color:#42618e">▤</span></div><strong id="mTotal">0</strong><small>En todos los estados</small></div>
+  <div class="stat"><div class="stat-label">En el radar <span class="stat-icon" style="background:#f0ebfa;color:#7059a9">◎</span></div><strong id="mRadar">0</strong><small>Por evaluar o programar</small></div>
+  <div class="stat"><div class="stat-label">Pendientes <span class="stat-icon" style="background:#fff3df;color:#956216">◷</span></div><strong id="mPending">0</strong><small>Por iniciar</small></div>
+  <div class="stat"><div class="stat-label">En desarrollo <span class="stat-icon" style="background:#e8f0ff;color:#315fa8">↗</span></div><strong id="mProgress">0</strong><small>En ejecución</small></div>
+  <div class="stat"><div class="stat-label">Completadas <span class="stat-icon" style="background:#e5f5ee;color:#207654">✓</span></div><strong id="mDone">0</strong><small>Finalizadas</small></div>
+ </div>
+ <div class="grid2">
+  <div class="panel"><div class="panel-head"><div><h2>Estado de las actividades</h2><p>Distribución general de tu carga de trabajo</p></div></div><div class="panel-body"><div class="bars" id="statusBars"></div></div></div>
+  <div class="panel"><div class="panel-head"><div><h2>Próximos vencimientos</h2><p>Fechas límite de actividades activas</p></div><button class="btn sm" data-goto="calendar">Calendario</button></div><div class="panel-body"><div class="due-list" id="upcoming"></div></div></div>
+ </div>
+ <div class="panel section-panel"><div class="panel-head"><div><h2>Prioridades inmediatas</h2><p>Actividades activas ordenadas por vencimiento y prioridad</p></div><button class="btn sm" data-goto="activities">Ver actividades →</button></div><div class="task-list" id="focusTasks"></div></div>
+</section>
+<section class="view" id="view-activities">
+ <div class="top"><div><div class="eyebrow">CONTROL Y SEGUIMIENTO</div><h1>Actividades</h1><p>Administra tareas, ideas, entregables y compromisos.</p></div><button class="btn primary" id="addActivities">＋ Nueva actividad</button></div>
+ <div class="panel"><div class="filters"><input id="search" placeholder="Buscar actividad, área, proyecto…"><select id="fStatus"><option value="">Todos los estados</option><option value="radar">En el radar</option><option value="pending">Pendiente</option><option value="progress">En desarrollo</option><option value="done">Completada</option></select><select id="fArea"><option value="">Todas las áreas</option></select><select id="fPriority"><option value="">Toda prioridad</option><option value="high">Alta</option><option value="medium">Media</option><option value="low">Baja</option></select><select id="fSort"><option value="due">Ordenar por vencimiento</option><option value="priority">Ordenar por prioridad</option><option value="new">Más recientes</option></select></div><div class="task-list" id="activityList"></div></div>
+</section>
+<section class="view" id="view-calendar">
+ <div class="top"><div><div class="eyebrow">VISTA TEMPORAL</div><h1>Calendario</h1><p>Visualiza actividades según su fecha límite.</p></div><button class="btn primary" id="addCalendar">＋ Nueva actividad</button></div>
+ <div class="panel"><div class="toolbar"><div class="cal-controls"><button class="btn sm" id="prevMonth">←</button><strong id="monthName"></strong><button class="btn sm" id="nextMonth">→</button></div><button class="btn sm" id="todayMonth">Ir a hoy</button></div><div class="calendar-wrap"><div class="calendar" id="calendar"></div><div class="calendar-legend"><span><i class="dot" style="background:#7964b4"></i>Radar</span><span><i class="dot" style="background:#b78027"></i>Pendiente</span><span><i class="dot" style="background:#4777c7"></i>En desarrollo</span><span><i class="dot" style="background:#268568"></i>Completada</span></div></div></div>
+</section>
+<section class="view" id="view-week">
+ <div class="top"><div><div class="eyebrow">PLANIFICACIÓN</div><h1>Plan semanal</h1><p>Organiza tu semana a partir de fechas límite y siguientes pasos.</p></div><div class="actions"><button class="btn" id="prevWeek">← Semana anterior</button><button class="btn" id="nextWeek">Semana siguiente →</button></div></div>
+ <div class="panel"><div class="toolbar"><h2 id="weekLabel">Semana actual</h2><span class="muted">Las actividades se muestran según su fecha límite.</span></div><div class="week-grid" id="weekGrid"></div></div>
+ <div class="panel section-panel"><div class="panel-head"><div><h2>Sin fecha asignada</h2><p>Actividades activas que todavía necesitan programación.</p></div></div><div class="task-list" id="unscheduled"></div></div>
+</section>
+<section class="view" id="view-projects">
+ <div class="top"><div><div class="eyebrow">ORGANIZACIÓN POR FRENTES</div><h1>Proyectos y áreas</h1><p>Agrupa actividades y revisa el avance de cada frente de trabajo.</p></div><button class="btn primary" id="addProject">＋ Nuevo proyecto</button></div>
+ <div class="panel"><div class="panel-head"><div><h2>Mis proyectos</h2><p>El progreso se calcula a partir de las actividades asociadas.</p></div></div><div class="project-grid" id="projectGrid"></div></div>
+</section>
+<section class="view" id="view-commitments">
+ <div class="top"><div><div class="eyebrow">AGENDA DE RESPONSABILIDADES</div><h1>Compromisos</h1><p>Reuniones, entregas, solicitudes y acuerdos que requieren seguimiento.</p></div><button class="btn primary" id="addCommitment">＋ Nuevo compromiso</button></div>
+ <div class="panel"><div class="filters"><input id="commitSearch" placeholder="Buscar compromiso…"><select id="commitStatus"><option value="">Todos los estados</option><option value="radar">En el radar</option><option value="pending">Pendiente</option><option value="progress">En desarrollo</option><option value="done">Completada</option></select></div><div class="task-list" id="commitList"></div></div>
+</section>
+<section class="view" id="view-reports">
+ <div class="top"><div><div class="eyebrow">LECTURA DE RESULTADOS</div><h1>Informes y seguimiento</h1><p>Un resumen de tu carga de trabajo y cumplimiento.</p></div><button class="btn" id="exportReport">↓ Descargar datos CSV</button></div>
+ <div class="cards" style="grid-template-columns:repeat(3,1fr)"><div class="stat"><div class="stat-label">Vencidas</div><strong id="rOverdue">0</strong><small>Activas con fecha superada</small></div><div class="stat"><div class="stat-label">Vencen esta semana</div><strong id="rWeek">0</strong><small>Próximos siete días</small></div><div class="stat"><div class="stat-label">Tasa de finalización</div><strong id="rRate">0%</strong><small>Completadas sobre el total</small></div></div>
+ <div class="panel"><div class="panel-head"><div><h2>Resumen por área</h2><p>Actividades registradas y su estado.</p></div></div><div class="report-grid" id="areaReport"></div></div>
+ <div class="panel section-panel"><div class="panel-head"><div><h2>Historial de movimientos</h2><p>Registro de creación y cambios de estado recientes.</p></div></div><div class="task-list" id="historyList"></div></div>
+</section>
+</main></div>
+<div class="modal-bg" id="modalBg"><div class="modal"><div class="modal-head"><h2 id="modalTitle">Nueva actividad</h2><button class="iconbtn" id="closeModal">✕</button></div><form id="activityForm"><div class="modal-body"><div class="formgrid">
+ <div class="field full"><label>Nombre de la actividad *</label><input id="fTitle" required maxlength="140" placeholder="Ej. Preparar informe mensual"></div>
+ <div class="field"><label>Tipo</label><select id="fType"><option value="task">Actividad</option><option value="commitment">Compromiso</option><option value="idea">Idea / asunto por evaluar</option><option value="meeting">Reunión</option><option value="deliverable">Entregable</option></select></div>
+ <div class="field"><label>Estado</label><select id="fState"><option value="radar">En el radar</option><option value="pending">Pendiente</option><option value="progress">En desarrollo</option><option value="done">Completada</option></select></div>
+ <div class="field"><label>Prioridad</label><select id="fPriority"><option value="high">Alta</option><option value="medium" selected>Media</option><option value="low">Baja</option></select></div>
+ <div class="field"><label>Área de trabajo</label><input id="fArea" list="areas" placeholder="Ej. Comunicaciones"><datalist id="areas"><option>Comunicaciones</option><option>Gestión social</option><option>Relaciones institucionales</option><option>Gestión documental e informes</option><option>Seguimiento contractual</option><option>Proyectos especiales</option><option>Personal</option></datalist></div>
+ <div class="field"><label>Proyecto / frente</label><select id="fProject"><option value="">Sin proyecto asociado</option></select></div>
+ <div class="field"><label>Responsable</label><input id="fOwner" placeholder="Persona responsable"></div>
+ <div class="field"><label>Fecha de inicio</label><input type="date" id="fStart"></div>
+ <div class="field"><label>Fecha límite</label><input type="date" id="fDue"></div>
+ <div class="field full"><label>Descripción / contexto</label><textarea id="fDesc" placeholder="Antecedentes, alcance o información relevante…"></textarea></div>
+ <div class="field full"><label>Siguiente paso concreto</label><input id="fNext" placeholder="¿Qué acción debes realizar a continuación?"></div>
+ <div class="field full"><label>Notas y enlaces</label><textarea id="fNotes" placeholder="Acuerdos, enlaces, observaciones o datos de seguimiento…"></textarea></div>
+ </div><p class="muted" style="font-size:10px;margin:12px 0 0">Los campos de fecha permiten visualizar esta actividad en el calendario y en la planificación semanal.</p></div><div class="modal-foot"><button type="button" class="btn" id="deleteActivity" style="display:none;color:#b83d3d">Eliminar</button><div style="margin-left:auto;display:flex;gap:8px"><button type="button" class="btn" id="cancelModal">Cancelar</button><button class="btn primary" type="submit">Guardar</button></div></div></form></div></div>
+<div class="modal-bg" id="projectBg"><div class="modal" style="max-width:470px"><div class="modal-head"><h2 id="projectModalTitle">Nuevo proyecto</h2><button class="iconbtn" id="closeProject">✕</button></div><form id="projectForm"><div class="modal-body"><div class="formgrid"><div class="field full"><label>Nombre del proyecto *</label><input id="pName" required placeholder="Ej. Plan de comunicaciones 2027"></div><div class="field full"><label>Descripción</label><textarea id="pDesc" placeholder="Objetivo o alcance del proyecto"></textarea></div><div class="field"><label>Fecha de inicio</label><input type="date" id="pStart"></div><div class="field"><label>Fecha objetivo</label><input type="date" id="pEnd"></div></div></div><div class="modal-foot"><button type="button" class="btn" id="deleteProject" style="display:none;color:#b83d3d">Eliminar</button><div style="margin-left:auto;display:flex;gap:8px"><button type="button" class="btn" id="cancelProject">Cancelar</button><button type="submit" class="btn primary">Guardar proyecto</button></div></div></form></div></div>
+<input type="file" id="fileInput" accept="application/json" hidden><div class="toast" id="toast"></div>
+<div class="auth-screen" id="authScreen"><form class="auth-card" id="authForm"><div class="brand" style="padding:0;margin-bottom:22px"><div class="mark">✦</div><div><b style="color:var(--ink)">CENTRO DE GESTIÓN</b><small style="color:var(--muted)">Organizador personal</small></div></div><h1 id="authTitle">Inicia sesión</h1><p id="authDescription">Accede a tus actividades y sincroniza tus datos entre dispositivos.</p><label for="authEmail">Correo electrónico</label><input id="authEmail" type="email" autocomplete="email" required placeholder="tu correo electrónico"><label for="authPassword">Contraseña</label><input id="authPassword" type="password" autocomplete="current-password" minlength="6" required placeholder="Mínimo 6 caracteres"><button class="btn primary" id="authSubmit" type="submit">Iniciar sesión</button><button class="auth-switch" id="authToggle" type="button">¿No tienes cuenta? Crear una</button><p class="auth-error" id="authError"></p></form></div>
+<div class="account-chip" id="accountChip" hidden><span id="accountEmail"></span><button id="signOut">Cerrar sesión</button></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<!-- INLINE_APP_SCRIPT -->
+</body></html>
