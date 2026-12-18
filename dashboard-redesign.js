@@ -89,8 +89,15 @@ const css=[
 '@media(max-width:760px){#dashboardMetrics.dash-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.dash-metric{padding:11px 12px}.dash-metric strong{font-size:23px}#dashboardColumns.dash-columns{grid-template-columns:minmax(0,1fr);gap:12px}.dash-panel .panel-head{padding:12px}.dash-priority-list,.dash-agenda-list{padding:0 11px 7px}.dash-priority-item{gap:8px;padding:11px 0}.dash-priority-title-row strong{font-size:11px}.dash-edit-btn{padding:6px 7px}}'
 ].join('');
 const style=document.createElement('style');style.textContent=css;document.head.appendChild(style);
-const original=renderDashboard;
-renderDashboard=function(...args){original.apply(this,args);render();};
+renderDashboard=function(...args){
+ const activityCount=document.getElementById('nActivities');
+ const projectCount=document.getElementById('nProjects');
+ const commitmentCount=document.getElementById('nCommitments');
+ if(activityCount)activityCount.textContent=db.tasks.length;
+ if(projectCount)projectCount.textContent=db.projects.length;
+ if(commitmentCount)commitmentCount.textContent=db.tasks.filter(t=>['commitment','meeting','deliverable'].includes(t.type)).length;
+ render();
+};
 document.addEventListener('click',event=>{const edit=event.target.closest('[data-dash-edit]');if(edit){if(typeof editTask==='function')editTask(edit.dataset.dashEdit);return;}const view=event.target.closest('[data-dash-view]');if(view&&typeof show==='function')show(view.dataset.dashView);});
 render();
 })();
